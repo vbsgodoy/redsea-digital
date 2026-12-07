@@ -825,6 +825,15 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
     <div id="pv-aprov" class="pva"><div class="pvh"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Page%20facing%20up/3D/page_facing_up_3d.png" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:3px;" onerror="this.outerHTML=&quot;📄&quot;;"/>Pré-visualização</div><div id="pv-aprov-ct" style="padding:28px;background:#fff;"></div></div>
   </div>
 <div id="lance-pj" style="display:none;">
+  <div class="fc" id="ficha-imp-pj">
+      <div class="sh"><span class="emo">📲 </span>Importar ficha da empresa (WhatsApp)</div>
+      <div class="fg"><div class="fi fw"><label>Cole aqui a ficha cadastral (CNPJ) recebida</label><textarea id="ficha_txt_pj" rows="6" style="resize:vertical" placeholder="Cole a ficha completa (Dados da empresa, Endereço, Modelo, Parcelas...)"></textarea></div></div>
+      <div class="aa">
+        <button class="btn bp" onclick="fichaImportarPJ()">✨ Preencher análise</button>
+        <button class="btn bl" onclick="document.getElementById('ficha_txt_pj').value='';document.getElementById('ficha_res_pj').innerHTML='';">Limpar</button>
+      </div>
+      <div id="ficha_res_pj" style="padding:0 16px 14px;font-size:12px;line-height:1.7;color:var(--tm);"></div>
+  </div>
   <div class="fc">
       <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Lance Aprovado</div>
       <div class="lh">
@@ -5719,6 +5728,7 @@ function _validarCampos(campos){
 }
 function fL(el){let x=el.value.replace(/\D/g,'');if(!x){el.value='';return;}x=(parseInt(x)/100).toFixed(2);el.value=parseFloat(x).toLocaleString('pt-BR',{minimumFractionDigits:2});}
 function fBRL(el){fL(el);}
+function fCNPJ(el){var x=el.value.replace(/\D/g,'').slice(0,14);x=x.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2');el.value=x;}
 function fCPF(el){let x=el.value.replace(/\D/g,'').slice(0,11);x=x.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');el.value=x;}
 function fFone(el){let x=el.value.replace(/\D/g,'').slice(0,11);if(x.length>10)x=x.replace(/^(\d{2})(\d{5})(\d{4})$/,'($1) $2-$3');else x=x.replace(/^(\d{2})(\d{4})(\d{0,4})$/,'($1) $2-$3');el.value=x;}
 function fData(el){let x=el.value.replace(/\D/g,'').slice(0,8);if(x.length>4)x=x.replace(/(\d{2})(\d{2})(\d+)/,'$1/$2/$3');else if(x.length>2)x=x.replace(/(\d{2})(\d+)/,'$1/$2');el.value=x;}
@@ -9207,15 +9217,44 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var m=L[i].match(/^\s*>?\s*(.+?)\s*(?:->|→|—>|=>)\s*(?:R\$\s*)?([\d.]+,\d{2})\s*(?:\(\s*lance\s+(?:de\s+)?(?:R\$\s*)?([\d.]+,\d{2})\s*\))?/i);
       if(m&&!/parcela/i.test(m[1])&&!r.modeloTxt){r.modeloTxt=m[1].trim();r.credito=m[2];if(m[3])r.lance=m[3];}
     }
+    r.cnpj=(txt.match(/\bcnpj\s*:\s*([\d./-]{14,18})/i)||[])[1]||'';
+    r.razao=pega(/raz[aã]o\s+social[^:\n]*:\s*(.+)$/i);
+    r.ie=pega(/inscri[cç][aã]o\s+estadual[^:\n]*:\s*(.+)$/i);if(/^(opcional|n[aã]o|-|isent[oa])?$/i.test(r.ie)&&!/isent/i.test(r.ie))r.ie='';
+    r.fundacao=pega(/data\s+de\s+funda[cç][aã]o\s*:\s*(.+)$/i);
+    r.forma=pega(/forma\s+de\s+constitui[cç][aã]o\s*:\s*(.+)$/i);
+    r.rendaPJ=pega(/(?:renda\s+ou\s+)?faturamento\s+mensal\s*:\s*(?:R\$\s*)?(.+)$/i)||pega(/renda\s+ou\s+faturamento[^:\n]*:\s*(?:R\$\s*)?(.+)$/i);
+    r.telCom=pega(/telefone\s+comercial\s*:\s*(.+)$/i).replace(/^\+?55\s*/,'');
+    r.socio=pega(/(?:nome\s+do\s+)?(?:s[oó]cio|respons[aá]vel)[^:\n]*:\s*(.+)$/i);
     r.primeira=(txt.match(/primeira\s*(?:parcela)?\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
     r.demais=(txt.match(/demais\s+parcelas\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
     r.prazo=(txt.match(/prazo\s*(?:de)?\s*:?\s*(\d{2,3})\s*(?:meses|x)?/i)||[])[1]||'';
     return r;
   };
+  window.fichaImportarPJ=function(){
+    var t=(document.getElementById('ficha_txt_pj')||{}).value||'';
+    var out=document.getElementById('ficha_res_pj');
+    if(!t.trim()){out.innerHTML='Cole a ficha acima primeiro.';return;}
+    var r=fichaParse(t),ok=[],falta=[];
+    var mod=achaModelo(r.modeloTxt);
+    if(mod){setModo(mod.m);}
+    var idMod=_cnpjModeloId();
+    var mapa=[['Consultor','cnpj_consultor',r.consultor],['Empresa','cnpj_empresa',r.razao||r.nome],['CNPJ','cnpj_numero',r.cnpj],['Inscrição estadual','cnpj_ie',r.ie],['Fundação','cnpj_fundacao',r.fundacao],['Constituição','cnpj_forma',r.forma],
+      ['Faturamento','cnpj_renda',r.rendaPJ||r.renda],['E-mail','cnpj_email',r.email],['Telefone','cnpj_tel',r.telCom||r.tel],['CEP','cnpj_cep',r.cep],['Endereço','cnpj_endereco',r.endereco],['Bairro','cnpj_bairro',r.bairro],['Cidade','cnpj_cidade',r.cidade],['Estado','cnpj_estado',r.estado],
+      ['Sócio','cnpj_socio_nome',r.socio],['CPF do sócio','cnpj_socio_cpf',r.cpf],['RG do sócio','cnpj_socio_rg',r.rg],['Nascimento do sócio','cnpj_socio_nasc',r.nasc],
+      ['Modelo',idMod,mod?mod.o:r.modeloTxt],['Crédito total','cnpj_credito',r.credito],['Valor do lance','cnpj_lance_valor',r.lance],['1ª parcela','cnpj_adesao',r.primeira],['Demais parcelas','cnpj_parcela',r.demais],['Prazo','cnpj_prazo',r.prazo]];
+    mapa.forEach(function(x){if(fld(x[1],x[2]))ok.push(x[0]);else falta.push(x[0]);});
+    var aviso='';
+    if(r.modeloTxt&&!mod)aviso+='<div style="color:#c0392b;">⚠️ Não reconheci o modelo "'+r.modeloTxt.replace(/</g,'&lt;')+'": coloquei no campo da marca atual. Confira a marca.</div>';
+    if(mod)aviso+='<div>Marca identificada pelo modelo: <b>'+({kw:'Kawasaki',bmw:'BMW',vw:'Volkswagen'})[mod.m]+'</b> ('+mod.o+').</div>';
+    out.innerHTML='<div style="color:var(--v);font-weight:700;">✅ Preenchi: '+ok.join(', ')+'.</div>'+(falta.length?'<div>Não encontrei na ficha: '+falta.join(', ')+'.</div>':'')+aviso+
+      '<div style="margin-top:4px;"><b>Confira os campos abaixo</b>. O PDF exige: empresa, nome e CPF do sócio, e-mail, modelo, valor do lance e consultor.</div>';
+    if(typeof toast==='function')toast('📲 Ficha da empresa importada — confira os dados');
+  };
   window.fichaImportar=function(){
     var t=(document.getElementById('ficha_txt')||{}).value||'';
     var out=document.getElementById('ficha_res');
     if(!t.trim()){out.innerHTML='Cole a ficha acima primeiro.';return;}
+    if(/raz[aã]o\s+social|\(CNPJ\)|\bCNPJ\s*:/i.test(t)){out.innerHTML='⚠️ Essa é a ficha de <b>empresa (CNPJ)</b>. Abra a aba <b>Pessoa Jurídica</b> e use o quadro de importação de lá.';return;}
     var r=fichaParse(t),ok=[],falta=[];
     var mod=achaModelo(r.modeloTxt);
     if(mod){setModo(mod.m);}

@@ -762,6 +762,15 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
   </div>
   <div id="lance-pf">
   <div class="pt"><h2>Gerador de Aprovação</h2><p>Preencha os dados e <span class="hl">gere o PDF de aprovação</span> do lance</p></div>
+    <div class="fc" id="ficha-imp">
+      <div class="sh"><span class="emo">📲 </span>Importar ficha do WhatsApp</div>
+      <div class="fg"><div class="fi fw"><label>Cole aqui a ficha cadastral recebida</label><textarea id="ficha_txt" rows="6" style="resize:vertical" placeholder="Cole a ficha completa (Consultor, Dados pessoais, Endereço, Modelo, Parcelas...)"></textarea></div></div>
+      <div class="aa">
+        <button class="btn bp" onclick="fichaImportar()">✨ Preencher análise</button>
+        <button class="btn bl" onclick="document.getElementById('ficha_txt').value='';document.getElementById('ficha_res').innerHTML='';">Limpar</button>
+      </div>
+      <div id="ficha_res" style="padding:0 16px 14px;font-size:12px;line-height:1.7;color:var(--tm);"></div>
+    </div>
     <div class="fc">
       <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Trophy/3D/trophy_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Lance Aprovado</div>
       <div class="lh">
@@ -5696,6 +5705,7 @@ const L = {
 
 // \u2500\u2500 FORMATADORES \u2500\u2500
 function v(id){return (document.getElementById(id)||{}).value?.trim()||'';}
+function _cnpjModeloId(){var m=(typeof _modo!=='undefined')?_modo:'kw';return m==='gen'?'modelo_gen':m==='bmw'?'cnpj_modelo_bmw':m==='vw'?'cnpj_modelo_vw':'cnpj_modelo';}
 function _validarCampos(campos){
   var faltando=[];
   campos.forEach(function(c){
@@ -7286,7 +7296,7 @@ function gPDFCnpj(){
     {id:'cnpj_socio_nome',label:'Nome do S\u00F3cio'},
     {id:'cnpj_socio_cpf',label:'CPF do S\u00F3cio'},
     {id:'cnpj_email',label:'E-mail'},
-    {id:'cnpj_modelo',label:'Modelo'},
+    {id:_cnpjModeloId(),label:'Modelo'},
     {id:'cnpj_lance_valor',label:'Valor do Lance'},
     {id:'cnpj_consultor',label:'Nome do Consultor'}
   ]);
@@ -7305,12 +7315,12 @@ function abrirEmailCnpj(){
   var ok=_validarCampos([
     {id:'cnpj_empresa',label:'Nome da Empresa'},{id:'cnpj_socio_nome',label:'Nome do S\u00F3cio'},
     {id:'cnpj_socio_cpf',label:'CPF do S\u00F3cio'},{id:'cnpj_email',label:'E-mail'},
-    {id:'cnpj_modelo',label:'Modelo'},{id:'cnpj_lance_valor',label:'Valor do Lance'},
+    {id:_cnpjModeloId(),label:'Modelo'},{id:'cnpj_lance_valor',label:'Valor do Lance'},
     {id:'cnpj_consultor',label:'Nome do Consultor'}
   ]);
   if(!ok)return;
   var empresa=v('cnpj_empresa')||'empresa', lance=v('cnpj_lance_valor')?'R$ '+v('cnpj_lance_valor'):'(ver anexo)';
-  var modelo=document.getElementById('cnpj_modelo').value?'Kawasaki '+document.getElementById('cnpj_modelo').value:'';
+  var _mv=(document.getElementById(_cnpjModeloId())||{}).value||'';var modelo=_mv?(_modo==='gen'?'':(_modo==='vw'?'Volkswagen ':_modo==='bmw'?'BMW ':'Kawasaki '))+_mv:'';
   var cons=v('cnpj_consultor')||'', prot=v('cnpj_protocolo')||'';
   if(v('cnpj_empresa')&&v('cnpj_lance_valor'))abrirPDF(buildLanceCnpj(), v('cnpj_empresa'),'Analise de Lance CNPJ');
   _dest=v('cnpj_email');_wnum='';
@@ -7360,7 +7370,7 @@ function copiarChave(btn){
 function limparCnpj(){
   if(!confirm('Limpar todos os campos?'))return;
   ['cnpj_lance_valor','cnpj_empresa','cnpj_numero','cnpj_ie','cnpj_fundacao','cnpj_forma','cnpj_renda','cnpj_email','cnpj_tel','cnpj_endereco','cnpj_bairro','cnpj_cidade','cnpj_estado','cnpj_cep','cnpj_socio_nome','cnpj_socio_cpf','cnpj_socio_rg','cnpj_socio_nasc','cnpj_socio_nacionalidade','cnpj_ano','cnpj_adesao','cnpj_parcela','cnpj_prazo','cnpj_credito','cnpj_consultor','cnpj_consultor_whats','cnpj_protocolo','cnpj_validade','cnpj_obs'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
-  document.getElementById('cnpj_modelo').value='';
+  ['cnpj_modelo','cnpj_modelo_bmw','cnpj_modelo_vw','modelo_gen'].forEach(function(i){var e=document.getElementById(i);if(e)e.value='';});
   document.getElementById('cnpj_dt_aprov').value=hoje();
   document.getElementById('pv-aprov-cnpj').classList.remove('vis');
   toast('🧹 Tudo limpo!');
@@ -9159,6 +9169,67 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       }
     }catch(e){}
     orig(texto,cb);
+  };
+})();
+</script>
+<script>
+// ===== Importar ficha do WhatsApp -> Análise de Lance (Pessoa Física) =====
+(function(){
+  function norm(t){return (t||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');}
+  function opts(id){var d=document.getElementById(id);return d?[].map.call(d.querySelectorAll('option'),function(o){return o.textContent;}):[];}
+  function achaModelo(txt){
+    var n=norm(txt);if(!n)return null;
+    var kwAll=opts('dl-modelo-kw'),iB=kwAll.indexOf('G 310 R'),iV=kwAll.indexOf('Polo Track 1.0');
+    var kwSo=iB>0?kwAll.slice(0,iB):kwAll,vwKw=iV>0?kwAll.slice(iV):[];
+    var lista=[['bmw',opts('dl-modelo-bmw')],['vw',opts('dl-modelo-vw').concat(vwKw)],['kw',kwSo]],best=null;
+    lista.forEach(function(p){p[1].forEach(function(o){
+      var no=norm(o),sc=no===n?3:(no.indexOf(n)===0||n.indexOf(no)===0)?1:0;
+      if(sc&&(!best||sc>best.sc||(sc===best.sc&&o.length<best.o.length)))best={m:p[0],o:o,sc:sc};
+    });});
+    return best;
+  }
+  function fld(id,val){var e=document.getElementById(id);if(e&&val!==undefined&&val!==''){e.value=val;e.dispatchEvent(new Event('input',{bubbles:true}));return true;}return false;}
+  window.fichaParse=function(txt){
+    var r={},L=txt.replace(/\r/g,'').split('\n');
+    function pega(re){for(var i=0;i<L.length;i++){var m=L[i].match(re);if(m&&m[1].trim())return m[1].trim();}return '';}
+    r.consultor=pega(/consultor\s*:\s*(.+)$/i);
+    r.nome=pega(/nome\s+completo\s*:\s*(.+)$/i);
+    r.nasc=pega(/data\s+de\s+nascimento\s*:\s*(.+)$/i);
+    r.rg=pega(/\brg\s*:\s*(.+)$/i);
+    r.cpf=pega(/\bcpf\s*:\s*(.+)$/i);
+    r.mae=pega(/nome\s+da\s+m[aã]e\s*:\s*(.+)$/i);
+    r.email=pega(/e-?mail\s*:\s*(\S+)/i);
+    r.tel=pega(/(?:telefone|whats\w*|celular)\s*:\s*(.+)$/i).replace(/^\+?55\s*/,'');
+    r.cep=pega(/cep\s*:\s*(.+)$/i);r.endereco=pega(/endere[cç]o\s*:\s*(.+)$/i);r.bairro=pega(/bairro\s*:\s*(.+)$/i);
+    r.cidade=pega(/cidade\s*:\s*(.+)$/i);r.estado=pega(/estado\s*:\s*\(?([A-Za-z]{2})\)?/i);
+    r.profissao=pega(/profiss[aã]o\s*:\s*(.+)$/i);r.renda=pega(/renda\s+mensal\s*:\s*(.+)$/i);
+    for(var i=0;i<L.length;i++){
+      var m=L[i].match(/^\s*>?\s*(.+?)\s*(?:->|→|—>|=>)\s*(?:R\$\s*)?([\d.]+,\d{2})\s*(?:\(\s*lance\s+(?:de\s+)?(?:R\$\s*)?([\d.]+,\d{2})\s*\))?/i);
+      if(m&&!/parcela/i.test(m[1])&&!r.modeloTxt){r.modeloTxt=m[1].trim();r.credito=m[2];if(m[3])r.lance=m[3];}
+    }
+    r.primeira=(txt.match(/primeira\s*(?:parcela)?\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
+    r.demais=(txt.match(/demais\s+parcelas\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
+    r.prazo=(txt.match(/prazo\s*(?:de)?\s*:?\s*(\d{2,3})\s*(?:meses|x)?/i)||[])[1]||'';
+    return r;
+  };
+  window.fichaImportar=function(){
+    var t=(document.getElementById('ficha_txt')||{}).value||'';
+    var out=document.getElementById('ficha_res');
+    if(!t.trim()){out.innerHTML='Cole a ficha acima primeiro.';return;}
+    var r=fichaParse(t),ok=[],falta=[];
+    var mod=achaModelo(r.modeloTxt);
+    if(mod){setModo(mod.m);}
+    var idMod={kw:'modelo',bmw:'modelo_bmw_pf',vw:'modelo_vw_pf',gen:'modelo_gen_pf'}[(typeof _modo!=='undefined')?_modo:'kw'];
+    var mapa=[['Consultor','consultor',r.consultor],['Nome','nome',r.nome],['CPF','cpf',r.cpf],['Nascimento','nasc',r.nasc],['E-mail','email_cli',r.email],['WhatsApp do cliente','tel',r.tel],
+      ['Modelo',idMod,mod?mod.o:r.modeloTxt],['Crédito total','credito',r.credito],['Valor do lance','lance_valor',r.lance],['1ª parcela','adesao',r.primeira],['Demais parcelas','parcela',r.demais],['Prazo','prazo',r.prazo]];
+    mapa.forEach(function(x){if(fld(x[1],x[2]))ok.push(x[0]);else falta.push(x[0]);});
+    var aviso='';
+    if(r.modeloTxt&&!mod)aviso+='<div style="color:#c0392b;">⚠️ Não reconheci o modelo "'+r.modeloTxt.replace(/</g,'&lt;')+'" nas listas: coloquei o texto no campo de modelo da marca selecionada. Confira a marca.</div>';
+    if(mod)aviso+='<div>Marca identificada pelo modelo: <b>'+({kw:'Kawasaki',bmw:'BMW',vw:'Volkswagen'})[mod.m]+'</b> ('+mod.o+').</div>';
+    var sem=[];if(r.rg)sem.push('RG');if(r.mae)sem.push('nome da mãe');if(r.endereco||r.cep)sem.push('endereço');if(r.profissao)sem.push('profissão');if(r.renda)sem.push('renda');
+    out.innerHTML='<div style="color:var(--v);font-weight:700;">✅ Preenchi: '+ok.join(', ')+'.</div>'+(falta.length?'<div>Não encontrei na ficha: '+falta.join(', ')+'.</div>':'')+aviso+
+      (sem.length?'<div>Lidos na ficha, mas sem campo na Análise de Lance: '+sem.join(', ')+'.</div>':'')+'<div style="margin-top:4px;"><b>Confira os campos abaixo</b> e gere o PDF.</div>';
+    if(typeof toast==='function')toast('📲 Ficha importada — confira os dados');
   };
 })();
 </script>

@@ -9240,6 +9240,11 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var m=L[i].match(/^\s*>?\s*(.+?)\s*(?:->|→|—>|=>)\s*(?:R\$\s*)?([\d.]+,\d{2})\s*(?:\(\s*lance\s+(?:de\s+)?(?:R\$\s*)?([\d.]+,\d{2})\s*\))?/i);
       if(m&&!/parcela/i.test(m[1])&&!r.modeloTxt){r.modeloTxt=m[1].trim();r.credito=m[2];if(m[3])r.lance=m[3];}
     }
+    // Formato com rótulos: "Modelo: G 310 GS (45.000,00)" / "Lance: 15.000,00 (Média de 13-17)"
+    var mm=txt.match(/^\s*>?\s*modelo\s*:\s*(.+?)\s*(?:\(\s*(?:R\$\s*)?([\d.]+,\d{2})\s*\)|[-–—:]\s*(?:R\$\s*)?([\d.]+,\d{2}))?\s*$/im);
+    if(mm&&!r.modeloTxt){r.modeloTxt=mm[1].trim();if(mm[2]||mm[3])r.credito=mm[2]||mm[3];}
+    if(!r.credito){var cr=txt.match(/(?:cr[eé]dito|carta)\s*:\s*(?:R\$\s*)?([\d.]+,\d{2})/i);if(cr)r.credito=cr[1];}
+    if(!r.lance){var lm=txt.match(/^\s*>?\s*lance(?:\s+(?:de|total|ofertado))?\s*:\s*(?:R\$\s*)?([\d.]+(?:,\d{2})?)/im);if(lm)r.lance=/,/.test(lm[1])?lm[1]:lm[1]+',00';}
     r.cnpj=(txt.match(/\bcnpj\s*:\s*([\d./-]{14,18})/i)||[])[1]||'';
     r.razao=pega(/raz[aã]o\s+social[^:\n]*:\s*(.+)$/i);
     r.ie=pega(/inscri[cç][aã]o\s+estadual[^:\n]*:\s*(.+)$/i);if(/^(opcional|n[aã]o|-|isent[oa])?$/i.test(r.ie)&&!/isent/i.test(r.ie))r.ie='';
@@ -9249,7 +9254,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     r.telCom=pega(/telefone\s+comercial\s*:\s*(.+)$/i).replace(/^\+?55\s*/,'');
     r.socio=pega(/(?:nome\s+do\s+)?(?:s[oó]cio|respons[aá]vel)[^:\n]*:\s*(.+)$/i);
     r.primeira=(txt.match(/primeira\s*(?:parcela)?\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
-    r.demais=(txt.match(/demais\s+parcelas\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
+    r.demais=(txt.match(/(?:demais|pr[oó]ximas|outras|restantes?)\s+parcelas?\s*(?:->|→|—>|=>|:)\s*(?:R\$\s*)?([\d.]+,\d{2})/i)||[])[1]||'';
     r.prazo=(txt.match(/prazo\s*(?:de)?\s*:?\s*(\d{2,3})\s*(?:meses|x)?/i)||[])[1]||'';
     return r;
   };

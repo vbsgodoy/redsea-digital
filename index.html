@@ -614,6 +614,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
     <div class="sb-nav-item" onclick="aba('estudos',this)"><span class="sb-dot"></span>Estudos</div>
     <div class="sb-nav-item" onclick="aba('scripts',this)"><span class="sb-dot"></span>Scripts</div>
     <div class="sb-nav-item" onclick="aba('proposta',this)"><span class="sb-dot"></span>Proposta</div>
+    <div class="sb-nav-item" onclick="aba('apresentacao',this)"><span class="sb-dot"></span>Apresentação</div>
     <div class="sb-nav-item" onclick="aba('simulacao',this)"><span class="sb-dot"></span>Simulador de Financiamento</div>
     <div class="sb-nav-item" onclick="aba('agendamento',this)"><span class="sb-dot"></span>Agendamento</div>
     <div class="sb-nav-item" onclick="aba('aprovacao',this)"><span class="sb-dot"></span>Analise de Lance</div>
@@ -1663,6 +1664,13 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
     </div>
   </div><!-- /page-content -->
 </div>
+<div id="tab-apresentacao" class="tp" style="display:none;">
+    <div class="topbar"><div class="topbar-title">Apresentação</div><div class="topbar-sub">Mostre ao cliente quem somos e a administradora</div></div>
+  <div class="page-content">
+    <div id="apres-root"></div>
+  </div>
+</div>
+
 <div id="tab-proposta" class="tp" style="display:none;">
     <div class="topbar"><div class="topbar-title">Proposta</div><div class="topbar-sub">Proposta rápida com imagem da moto</div></div>
   <div class="page-content">
@@ -2051,6 +2059,7 @@ function _fbCarregarDados(uid){
       if(d.comissaoHistorico!==undefined)localStorage.setItem('rsd_pj_historico',JSON.stringify(d.comissaoHistorico));
       if(d.pjVendas!==undefined)localStorage.setItem('rsd_pj_vendas',JSON.stringify(d.pjVendas));
       if(d.pjMeta!==undefined)localStorage.setItem('rsd_pj_meta',JSON.stringify(d.pjMeta));
+      if(d.apresCfg!==undefined)localStorage.setItem('rsd_apres_cfg',JSON.stringify(d.apresCfg));
       if(d.followup!==undefined)localStorage.setItem('rsd_followup',JSON.stringify(d.followup));
     } else {
       _fbLog('Documento NAO existe ainda. Criando pela primeira vez...');
@@ -3844,6 +3853,7 @@ function aba(id,el){
 if(id==='historico')hRender();
   if(id==='scripts')renderScripts();
   if(id==='proposta')renderProposta();
+  if(id==='apresentacao')apresRender();
   if(id==='hall')renderHall();
   if(id==='estudos')estVoltarGrid();
   if(id==='equipe')renderEquipe();
@@ -3951,6 +3961,7 @@ var FUNIL=[
   {id:'estudos',label:'Estudos',icon:ICONE_BASE+'Books/3D/books_3d.png'},
   {id:'scripts',label:'Scripts',icon:ICONE_BASE+'Left speech bubble/3D/left_speech_bubble_3d.png'},
   {id:'proposta',label:'Proposta',icon:ICONE_BASE+'Motorcycle/3D/motorcycle_3d.png'},
+  {id:'apresentacao',label:'Apresentação',icon:ICONE_BASE+'Television/3D/television_3d.png'},
   {id:'simulacao',label:'Simulador Financiamento',icon:ICONE_BASE+'Abacus/3D/abacus_3d.png'},
   {id:'agendamento',label:'Agendamento',icon:ICONE_BASE+'Spiral calendar/3D/spiral_calendar_3d.png'},
   {id:'aprovacao',label:'Análise de Lance',icon:ICONE_BASE+'Clipboard/3D/clipboard_3d.png'},
@@ -9570,6 +9581,112 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   renderGestor=function(){try{visaoTimeRender();}catch(e){}return rg.apply(this,arguments);};
   var rt=_parcRenderTabela;
   _parcRenderTabela=function(){rt();try{if(document.getElementById('tab-gestor').style.display!=='none')visaoTimeRender();}catch(e){}};
+})();
+</script>
+<script>
+// ===== APRESENTAÇÃO AO CLIENTE (slides interativos para mostrar na ligação/reunião) =====
+(function(){
+  var ADMS={
+    recon:{k:'recon',nome:'Consórcio Nacional Recon',legal:'Consórcio Nacional Recon S.A.',cnpj:'23.767.155/0001-53',bacen:'',end:'',site:'',marcas:'BMW Motorrad, Kawasaki e imóveis'},
+    ancora:{k:'ancora',nome:'Âncora Administradora',legal:'Âncora Administradora de Consórcios S.A.',cnpj:'60.375.243/0001-36',bacen:'03/00/188/89',end:'Av. Dr. Antônio Barbosa Filho, 1260 – Franca/SP',site:'https://www.ancoraconsorcios.com.br',marcas:'Kawasaki e outros planos'},
+    embracon:{k:'embracon',nome:'Embracon',legal:'Embracon Administradora de Consórcio LTDA',cnpj:'58.113.812/0001-23',bacen:'3/00/223/88',end:'Alameda Europa, 150 – Centro Empresarial Tamboré – Santana de Parnaíba/SP',site:'https://www.embracon.com.br',marcas:'Volkswagen e outros planos'}
+  };
+  var BC_URL='https://www.bcb.gov.br/estabilidadefinanceira/encontreinstituicao';
+  var DIGITAL={legal:'Digital Consórcio LTDA',cnpj:'23.921.370/0001-67'};
+  var S={i:0,adm:null,cfg:null,cfgOpen:false};
+  var TITULOS=['Quem somos','Como funciona','A administradora','Confira você mesmo','Próximos passos'];
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function cfg(){
+    if(!S.cfg){try{S.cfg=JSON.parse(localStorage.getItem('rsd_apres_cfg')||'{}');}catch(e){S.cfg={};}}
+    return S.cfg;
+  }
+  function salvarCfg(){try{localStorage.setItem('rsd_apres_cfg',JSON.stringify(S.cfg));}catch(e){}
+    try{if(typeof _currentUID!=='undefined'&&_currentUID)db.collection('usuarios').doc(_currentUID).set({apresCfg:S.cfg},{merge:true});}catch(e){}}
+  function admAtual(){
+    var c=cfg();
+    var k=S.adm||(typeof _admEf==='function'?_admEf():'recon');
+    var a=ADMS[k]||ADMS.recon,o={};for(var x in a)o[x]=a[x];
+    var cs=(c.adm&&c.adm[k])||{};if(cs.site)o.site=cs.site;if(cs.bacen)o.bacen=cs.bacen;if(cs.end)o.end=cs.end;
+    return o;
+  }
+  function insta(){var u=(cfg().insta||'').trim();if(!u)return '';return /^https?:/i.test(u)?u:'https://instagram.com/'+u.replace(/^@/,'');}
+  function site(){var u=(cfg().site||'').trim();if(!u)return '';return /^https?:/i.test(u)?u:'https://'+u;}
+  function zap(){var n=(cfg().whats||'').replace(/\D/g,'');if(!n)return '';if(n.length<=11)n='55'+n;return 'https://wa.me/'+n;}
+  function consultor(){return (cfg().consultor||'').trim()||'Vitor Godoy';}
+  function botao(txt,href,cls){
+    if(!href)return '<div style="padding:14px;border-radius:12px;border:1.5px dashed var(--cb);color:var(--tm);font-size:13px;text-align:center;">'+esc(txt)+' <span style="font-size:11px;">· configure em ⚙️</span></div>';
+    return '<a href="'+esc(href)+'" target="_blank" rel="noopener" style="display:block;padding:14px;border-radius:12px;background:'+(cls==='s'?'transparent':'var(--v)')+';color:'+(cls==='s'?'var(--v)':'#fff')+';border:1.5px solid var(--v);text-decoration:none;font-weight:700;text-align:center;font-size:15px;">'+esc(txt)+'</a>';
+  }
+  function card(t,d,emo){return '<div style="padding:16px;border-radius:14px;background:var(--p);"><div style="font-size:24px;">'+emo+'</div><div style="font-weight:800;font-size:15px;margin:6px 0 4px;">'+t+'</div><div style="font-size:13px;line-height:1.55;color:var(--tm);">'+d+'</div></div>';}
+  function linha(l,v,copiar){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--cb);"><span style="font-size:12px;color:var(--tm);">'+l+'</span><span style="font-weight:700;font-size:14px;text-align:right;word-break:break-word;">'+esc(v||'—')+(copiar&&v?' <button type="button" onclick="apresCopiar(\''+esc(v)+'\')" style="margin-left:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--cb);background:transparent;color:var(--v);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">copiar</button>':'')+'</span></div>';}
+
+  function slide(i){
+    var a=admAtual(),h='';
+    if(i===0){
+      h+='<div style="text-align:center;padding:10px 0 18px;"><div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--v);font-weight:800;">Digital Consórcio</div><div style="font-size:26px;font-weight:900;line-height:1.2;margin-top:8px;">Sistema de consórcio e financiamento</div><div style="margin-top:8px;font-size:14px;color:var(--tm);">Plano Inteligente · atendimento com '+esc(consultor())+'</div></div>';
+      h+='<div style="padding:4px 0 12px;">'+linha('Empresa',DIGITAL.legal)+linha('CNPJ',DIGITAL.cnpj,true)+'</div>';
+      h+='<div style="display:grid;gap:10px;">'+botao('📸 Nosso Instagram',insta())+botao('🌐 Nosso site',site(),'s')+botao('💬 Falar no WhatsApp',zap(),'s')+'</div>';
+    } else if(i===1){
+      h+='<div style="font-size:22px;font-weight:900;margin-bottom:12px;">Como o consórcio funciona</div><div style="display:grid;gap:10px;">';
+      h+=card('Compra planejada, sem juros','O consórcio é um grupo de pessoas que se une para comprar. Em vez de juros, existe uma taxa de administração diluída nas parcelas.','🤝');
+      h+=card('Contemplação','Você pode ser contemplado por sorteio ou por lance, e usa a carta de crédito para comprar o bem.','🎯');
+      h+=card('Regulado pelo Banco Central','O consórcio é regulado pela Lei nº 11.795/2008, e as administradoras são autorizadas e fiscalizadas pelo Banco Central do Brasil.','🏛️');
+      h+=card('Mais segurança no dinheiro','Quem administra o grupo é a administradora autorizada, e a Digital Consórcio atua como representante comercial.','🔒');
+      h+='</div>';
+    } else if(i===2){
+      h+='<div style="font-size:22px;font-weight:900;margin-bottom:10px;">Quem administra o seu consórcio</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">';
+      Object.keys(ADMS).forEach(function(k){var on=ADMS[k].k===a.k;h+='<button type="button" onclick="apresAdm(\''+k+'\')" style="padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid '+(on?'var(--v)':'var(--cb)')+';background:'+(on?'var(--v)':'transparent')+';color:'+(on?'#fff':'var(--t)')+';">'+esc(ADMS[k].nome)+'</button>';});
+      h+='</div><div style="padding:6px 16px 10px;border-radius:14px;background:var(--p);">'+linha('Razão social',a.legal)+linha('CNPJ',a.cnpj,true)+linha('Autorização Bacen',a.bacen)+linha('Endereço',a.end)+linha('Atua com',a.marcas)+'</div>';
+      h+='<div style="display:grid;gap:10px;margin-top:12px;">'+botao('🌐 Site da '+a.nome,a.site)+'<a href="'+BC_URL+'" target="_blank" rel="noopener" onclick="apresCopiar(\''+a.cnpj+'\',true)" style="display:block;padding:14px;border-radius:12px;background:transparent;color:var(--v);border:1.5px solid var(--v);text-decoration:none;font-weight:700;text-align:center;font-size:15px;">🏦 Consultar no Banco Central (já copia o CNPJ)</a></div>';
+    } else if(i===3){
+      h+='<div style="font-size:22px;font-weight:900;margin-bottom:4px;">Confira você mesmo</div><div style="font-size:13px;color:var(--tm);margin-bottom:12px;">Não precisa acreditar na nossa palavra: veja a autorização direto no Banco Central.</div>';
+      var passos=[['Copie o CNPJ da administradora','CNPJ '+a.cnpj+' ('+a.nome+')'],['Abra a consulta do Banco Central','Use o botão abaixo, na página "Encontre uma instituição".'],['Cole o CNPJ e pesquise','Confira o nome e a situação da administradora.'],['Compare com o documento que enviamos','O QR Code do PDF abre uma página com os mesmos dados.']];
+      h+='<div style="display:grid;gap:8px;">'+passos.map(function(p,n){return '<div style="display:flex;gap:12px;padding:12px;border-radius:12px;background:var(--p);"><div style="width:30px;height:30px;border-radius:50%;background:var(--v);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(n+1)+'</div><div><div style="font-weight:800;font-size:14px;">'+p[0]+'</div><div style="font-size:12.5px;color:var(--tm);margin-top:2px;">'+p[1]+'</div></div></div>';}).join('')+'</div>';
+      h+='<div style="display:grid;gap:10px;margin-top:12px;"><button type="button" onclick="apresCopiar(\''+a.cnpj+'\')" style="padding:14px;border-radius:12px;border:1.5px solid var(--v);background:transparent;color:var(--v);font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;">📋 Copiar CNPJ '+esc(a.cnpj)+'</button><a href="'+BC_URL+'" target="_blank" rel="noopener" style="display:block;padding:14px;border-radius:12px;background:var(--v);color:#fff;text-decoration:none;font-weight:700;text-align:center;font-size:15px;">🏦 Abrir consulta no Banco Central</a></div>';
+    } else {
+      h+='<div style="font-size:22px;font-weight:900;margin-bottom:12px;">Próximos passos</div><div style="display:grid;gap:8px;">';
+      ['Análise do seu perfil e do melhor plano','Preenchimento da ficha cadastral','Análise de lance e aprovação','Assinatura do contrato','Pagamento da 1ª parcela e início do plano'].forEach(function(t,n){h+='<div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--p);"><div style="width:30px;height:30px;border-radius:50%;background:var(--v);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(n+1)+'</div><div style="font-weight:700;font-size:14px;">'+t+'</div></div>';});
+      h+='</div><div style="text-align:center;margin:16px 0 10px;font-size:14px;">Qualquer dúvida, fale direto com <b>'+esc(consultor())+'</b>.</div><div style="display:grid;gap:10px;">'+botao('💬 Chamar no WhatsApp',zap())+botao('📸 Instagram',insta(),'s')+'</div>';
+    }
+    return h;
+  }
+  window.apresRender=function(){
+    var host=document.getElementById('apres-root');if(!host)return;
+    var c=cfg(),h='';
+    h+='<div class="fc" style="padding:0 0 16px;overflow:hidden;">';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--cb);gap:8px;"><div style="font-size:12px;font-weight:800;color:var(--v);text-transform:uppercase;letter-spacing:1px;">'+(S.i+1)+' / '+TITULOS.length+' · '+TITULOS[S.i]+'</div><div style="display:flex;gap:6px;"><button type="button" onclick="apresTela()" title="Tela cheia" style="padding:6px 10px;border-radius:8px;border:1px solid var(--cb);background:transparent;color:var(--t);cursor:pointer;">⛶</button><button type="button" onclick="apresCfgToggle()" title="Configurar" style="padding:6px 10px;border-radius:8px;border:1px solid var(--cb);background:transparent;color:var(--t);cursor:pointer;">⚙️</button></div></div>';
+    if(S.cfgOpen){
+      h+='<div style="padding:12px 16px;background:var(--p);display:grid;gap:8px;font-size:12px;">';
+      [['consultor','Seu nome (aparece na apresentação)'],['insta','Instagram (@usuario ou link)'],['site','Site (link)'],['whats','WhatsApp com DDD']].forEach(function(f){h+='<label style="display:grid;gap:3px;color:var(--tm);">'+f[1]+'<input type="text" id="apc-'+f[0]+'" value="'+esc(c[f[0]]||'')+'" style="padding:9px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);font-size:14px;"/></label>';});
+      h+='<div style="color:var(--tm);">Dados das administradoras (preencha o que faltar):</div>';
+      Object.keys(ADMS).forEach(function(k){var cs=(c.adm||{})[k]||{};var ip='padding:9px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);font-size:14px;';
+        h+='<div style="display:grid;gap:4px;padding:8px;border:1px solid var(--cb);border-radius:10px;"><b>'+esc(ADMS[k].nome)+'</b><input type="text" id="apc-adm-'+k+'" value="'+esc(cs.site||'')+'" placeholder="Site: '+esc(ADMS[k].site||'https://')+'" style="'+ip+'"/><input type="text" id="apc-bacen-'+k+'" value="'+esc(cs.bacen||'')+'" placeholder="Autorização Bacen: '+esc(ADMS[k].bacen||'número')+'" style="'+ip+'"/><input type="text" id="apc-end-'+k+'" value="'+esc(cs.end||'')+'" placeholder="Endereço" style="'+ip+'"/></div>';});
+      h+='<button type="button" onclick="apresCfgSalvar()" style="padding:11px;border-radius:9px;border:none;background:var(--v);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;">💾 Salvar</button></div>';
+    }
+    h+='<div style="padding:16px;" id="apres-slide">'+slide(S.i)+'</div>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;"><button type="button" onclick="apresIr(-1)" '+(S.i===0?'disabled':'')+' style="padding:12px 18px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;opacity:'+(S.i===0?0.4:1)+';">← Anterior</button><div style="display:flex;gap:6px;">'+TITULOS.map(function(t,n){return '<span onclick="apresIr(0,'+n+')" title="'+esc(t)+'" style="width:9px;height:9px;border-radius:50%;cursor:pointer;background:'+(n===S.i?'var(--v)':'var(--cb)')+';"></span>';}).join('')+'</div><button type="button" onclick="apresIr(1)" '+(S.i===TITULOS.length-1?'disabled':'')+' style="padding:12px 18px;border-radius:10px;border:none;background:var(--v);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;opacity:'+(S.i===TITULOS.length-1?0.4:1)+';">Próximo →</button></div></div>';
+    host.innerHTML=h;
+  };
+  window.apresIr=function(d,n){S.i=n!==undefined?n:Math.max(0,Math.min(TITULOS.length-1,S.i+d));apresRender();};
+  window.apresAdm=function(k){S.adm=k;apresRender();};
+  window.apresCfgToggle=function(){S.cfgOpen=!S.cfgOpen;apresRender();};
+  window.apresCfgSalvar=function(){
+    var c=cfg();['consultor','insta','site','whats'].forEach(function(f){c[f]=(document.getElementById('apc-'+f)||{}).value||'';});
+    c.adm=c.adm||{};Object.keys(ADMS).forEach(function(k){c.adm[k]=c.adm[k]||{};c.adm[k].site=(document.getElementById('apc-adm-'+k)||{}).value||'';c.adm[k].bacen=(document.getElementById('apc-bacen-'+k)||{}).value||'';c.adm[k].end=(document.getElementById('apc-end-'+k)||{}).value||'';});
+    salvarCfg();S.cfgOpen=false;apresRender();if(typeof toast==='function')toast('✅ Configuração salva');
+  };
+  window.apresCopiar=function(t,silencioso){
+    try{navigator.clipboard.writeText(t);}catch(e){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e2){}document.body.removeChild(x);}
+    if(typeof toast==='function')toast('📋 CNPJ copiado: '+t);
+  };
+  window.apresTela=function(){var el=document.getElementById('apres-root');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}catch(e){}};
+  document.addEventListener('keydown',function(e){
+    var t=document.getElementById('tab-apresentacao');if(!t||t.style.display==='none')return;
+    if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
+    if(e.key==='ArrowRight')apresIr(1);else if(e.key==='ArrowLeft')apresIr(-1);
+  });
+  // configuração salva na conta (acompanha o usuário em outros aparelhos)
+  var _ls=localStorage.getItem('rsd_apres_cfg');
 })();
 </script>
 </body>

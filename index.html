@@ -1564,7 +1564,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
     </div>
 
     <div class="fc" style="margin-bottom:20px;">
-      <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bar%20chart/3D/bar_chart_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Esforço — Uso do Sistema</div>
+      <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bar%20chart/3D/bar_chart_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Documentos gerados por consultor</div>
       <div id="gestor-historico" style="padding:8px 0;max-height:600px;overflow-y:auto;"></div>
     </div>
 
@@ -2909,15 +2909,7 @@ function renderGestor(){
     // ===== ATIVIDADE POR TIPO DE DOCUMENTO (esforco) =====
     var linhasPorUso=linhas.slice().sort(function(a,b){return b.usoTotal-a.usoTotal;});
     var medalhasUso=['🥇','🥈','🥉'];
-    var usoRanking='<div style="padding:0 20px 14px;font-size:11px;color:var(--tm);">Indicador de esforço = quanto a pessoa realmente usa o Red Sea (todas as abas), não só documentos gerados.</div>'+
-      linhasPorUso.map(function(l,i){
-        return '<div style="display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--cb);">'+
-          '<div style="font-size:16px;width:26px;text-align:center;flex-shrink:0;">'+(medalhasUso[i]||(i+1)+'º')+'</div>'+
-          '<div style="flex:1;font-size:13px;font-weight:700;color:var(--t);">'+l.nome+'</div>'+
-          '<div style="text-align:right;"><div style="font-size:15px;font-weight:800;color:var(--v);">'+l.usoTotal+'</div><div style="font-size:9px;color:var(--tm);text-transform:uppercase;">ações no sistema</div></div>'+
-          '<div style="text-align:right;min-width:70px;"><div style="font-size:15px;font-weight:800;color:var(--t);">'+l.diasAtivos+'</div><div style="font-size:9px;color:var(--tm);text-transform:uppercase;">dias ativos</div></div>'+
-        '</div>';
-      }).join('');
+    var usoRanking='';
     var maiorAnalisePF=linhas.slice().sort(function(a,b){return (b.contagemTipos['Análise de Lance']||0)-(a.contagemTipos['Análise de Lance']||0);})[0];
     var atividadeTabela=usoRanking+
       '<div style="padding:16px 20px 10px;font-size:11px;font-weight:700;color:var(--tm);text-transform:uppercase;border-top:1px solid var(--cb);">Documentos gerados por tipo (detalhe)</div>'+
@@ -9530,9 +9522,19 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var lan={};L.forEach(function(p){lan[p.uid]=1;});
       var nao=(_parcMembros||[]).filter(function(m){return !lan[m.uid]&&m.uid!==undefined;}).map(function(m){return m.nome;});
       var rotP={dia:'Dia',semana:'Semana',mes:'Mês'}[_vt.k]+' · '+(_vt.data||_parcISO(new Date())).split('-').reverse().join('/');
-      var h='<div class="fc"><div class="sh"><span class="emo">👥 </span>Visão do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">parciais individuais</span></div>';
+      var h='<div class="fc" style="margin-bottom:20px;border:2px solid var(--v);"><div class="sh" style="font-size:17px;"><span class="emo">📊 </span>Parciais do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">parciais individuais</span></div>';
       h+='<div style="padding:8px 16px 4px;display:flex;gap:6px;flex-wrap:wrap;">'+[['dia','Dia'],['semana','Semana'],['mes','Mês']].map(function(x){var on=_vt.k===x[0];return '<button type="button" onclick="visaoTimeFiltro(\''+x[0]+'\')" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid '+(on?'var(--v)':'var(--cb)')+';background:'+(on?'var(--v)':'transparent')+';color:'+(on?'#fff':'var(--t)')+';">'+x[1]+'</button>';}).join('')+'<input type="date" value="'+(_vt.data||_parcISO(new Date()))+'" onchange="visaoTimeData(this.value)" style="padding:6px 10px;border-radius:999px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);font-size:12px;font-family:inherit;"/></div>';
       h+='<div style="padding:4px 16px 10px;font-size:12px;color:var(--tm);">'+rotP+' · '+L.length+' colaborador'+(L.length!==1?'es':'')+' com parcial lançada'+(_vt.k==='dia'?'':' (números = média por dia lançado)')+'</div>';
+      if(L.length){
+        var tn=(_parcMembros||[]).length||L.length,sm={},gt=null;
+        ORD.forEach(function(c){sm[c]=0;L.forEach(function(p){sm[c]+=p.media[c];});});
+        ORD.forEach(function(c){var pc=sm[c]/(METAS[c]*L.length);if(gt===null||pc<sm[gt]/(METAS[gt]*L.length))gt=c;});
+        h+='<div style="margin:0 16px 12px;padding:14px;border-radius:14px;border:2px solid var(--v);">';
+        h+='<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;"><b style="font-size:15px;">Resumo do time</b><span style="font-size:12px;color:var(--tm);"><b style="color:var(--v);font-size:14px;">'+L.length+'</b> de '+Math.max(tn,L.length)+' lançaram</span></div>';
+        h+='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;margin-top:10px;">';
+        ORD.forEach(function(c){var pc=Math.min(1,sm[c]/(METAS[c]*L.length));h+='<div><div style="font-size:10px;color:var(--tm);">'+ROT[c]+'</div><div style="font-size:22px;font-weight:900;color:'+cor(pc)+';">'+fmt(sm[c])+'</div><div style="font-size:10px;color:var(--tm);">'+Math.round(pc*100)+'% da meta</div></div>';});
+        h+='</div><div style="margin-top:10px;font-size:12.5px;line-height:1.55;">⚠️ Gargalo do time: <b>'+ROT[gt].toLowerCase()+'</b> ('+Math.round(Math.min(1,sm[gt]/(METAS[gt]*L.length))*100)+'% da meta somada). Vale um vídeo ou treinamento focado nisso.</div></div>';
+      }
       if(!L.length)h+='<div style="padding:0 16px 14px;font-size:13px;">Ninguém lançou parcial nesse período ainda.</div>';
       L.forEach(function(p){
         var tot=_vt.k==='dia';

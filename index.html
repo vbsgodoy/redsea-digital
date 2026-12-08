@@ -416,6 +416,8 @@ html[data-visual="novo"] .pk .n.sm{font-size:clamp(24px,3vw,42px);white-space:no
 html[data-visual="novo"] .pk1{background:#22D39A;color:#06281D;}
 html[data-visual="novo"] .pk2{background:#FF7A45;color:#2A0E02;}
 html[data-visual="novo"] .pk3{background:var(--t);color:var(--p);}
+/* Parciais: somente a parcial individual (o restante segue salvo e carregado, só não aparece) */
+#tab-parciais .page-content>*:not(#meu-dia):not(.parc-datefc){display:none!important;}
 html[data-visual="novo"] #tab-parciais .fc{background:transparent;margin-bottom:34px;}
 html[data-visual="novo"] #tab-parciais .sh{padding:0 0 10px;border-bottom:none;font-family:var(--disp);font-weight:700;font-size:22px;letter-spacing:-.03em;}
 html[data-visual="novo"] #tab-parciais .fg{padding:0;}
@@ -1315,11 +1317,11 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
   </div><!-- /page-content -->
 </div>
 <div id="tab-parciais" class="tp" style="display:none;">
-  <div class="topbar"><div class="topbar-title">Parciais</div><div class="topbar-sub" id="parc-subtitulo">Acompanhamento do time</div></div>
+  <div class="topbar"><div class="topbar-title">Parciais</div><div class="topbar-sub" id="parc-subtitulo">Minha parcial</div></div>
   <div class="page-content">
 
     <!-- Seletor -->
-    <div class="fc">
+    <div class="fc parc-datefc">
       <div class="fg">
         <div class="fi"><label>Data</label><input type="date" id="parc-data" onchange="parcCarregar()"/></div>
       </div>
@@ -6674,7 +6676,7 @@ function renderParciais(){
   var dt=document.getElementById('parc-data');
   if(dt)dt.value=_parcData;
   var sub=document.getElementById('parc-subtitulo');
-  if(sub)sub.textContent='Parcial do time — '+_timeNome+' '+_timeEmoji;
+  if(sub)sub.textContent='Minha parcial — '+_timeNome+' '+_timeEmoji;
   parcCarregar();
 }
 function parcCarregar(){

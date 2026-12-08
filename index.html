@@ -1325,6 +1325,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
       </div>
     </div>
 
+    <div id="meu-dia"></div>
     <div id="parc-kpis"></div>
 
     <!-- Tabela -->
@@ -9270,6 +9271,215 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       (sem.length?'<div>Lidos na ficha, mas sem campo na Análise de Lance: '+sem.join(', ')+'.</div>':'')+'<div style="margin-top:4px;"><b>Confira os campos abaixo</b> e gere o PDF.</div>';
     if(typeof toast==='function')toast('📲 Ficha importada — confira os dados');
   };
+})();
+</script>
+<script>
+// ===== MEU DIA: parcial individual + feedback automático + vídeos recomendados =====
+(function(){
+  var METAS={campanha:10,dados:3,aprovacoes:2,contratos:2,vendas:1};
+  var ROT={campanha:'Campanhas',dados:'Fichas',aprovacoes:'Aprovações',contratos:'Contratos',vendas:'Vendas'};
+  var ORDEM=['campanha','dados','aprovacoes','contratos','vendas'];
+  var PESO_UP=0.75;
+  var DICAS={
+    campanha:['Bloqueie horários fixos só para disparar campanhas, sem interrupção.','Use a lista pronta do dia e já deixe as mensagens salvas para colar.','Dispare em blocos de 10 contatos e só então atenda as respostas.'],
+    dados:['Faça a pergunta de qualificação logo no primeiro retorno (valor da parcela e prazo).','Conduza para a ficha enquanto o cliente ainda está engajado, sem deixar para depois.','Revise os scripts de abordagem e a quebra de objeções nos Estudos.'],
+    aprovacoes:['Confira os documentos e a renda antes de enviar a ficha para análise.','Acompanhe a análise no mesmo dia e avise o cliente assim que sair.','Oriente o cliente sobre o que a administradora pede, para não voltar com pendência.'],
+    contratos:['Envie a análise aprovada na hora e já combine o horário da assinatura.','Retorne no mesmo dia: aprovação esfria rápido.','Use a página de verificação (QR Code) para passar segurança na hora de assinar.'],
+    vendas:['Cobre a 1ª parcela com data e forma de pagamento definidas ainda na assinatura.','Faça o acompanhamento até a venda estar concluída, sem parar no contrato.','Quando houver um bom upgrade para oferecer, ele vale 75% de uma venda.']
+  };
+  var MSG={
+    campanha:function(n){return 'está faltando volume: '+n+' de '+METAS.campanha+' campanhas. Sem volume o resto do funil não anda.';},
+    dados:function(n){return 'o volume está ok, mas poucas campanhas viraram ficha ('+n+' de '+METAS.dados+'). O ponto agora é abordagem e qualificação.';},
+    aprovacoes:function(n){return 'as fichas estão entrando, mas poucas aprovações ('+n+' de '+METAS.aprovacoes+'). Olhe a qualidade da ficha e o acompanhamento da análise.';},
+    contratos:function(n){return 'aprovou, mas poucos contratos ('+n+' de '+METAS.contratos+'). Falta agilidade no retorno e no fechamento da assinatura.';},
+    vendas:function(n){return 'chegou até o contrato, mas a venda ainda não saiu ('+n+' de '+METAS.vendas+'). O foco é a conclusão e a 1ª parcela.';}
+  };
+  var _md={hist:[],chave:'',videos:null};
+  function num(x){return parseFloat(x)||0;}
+  function meuUID(){return (typeof _currentUID!=='undefined'&&_currentUID)||'';}
+  function meuNome(){
+    var u=meuUID(),n='';
+    (_parcMembros||[]).forEach(function(m){if(m.uid===u)n=m.nome;});
+    if(!n){try{n=firebase.auth().currentUser.displayName||'';}catch(e){}}
+    return (n||'').trim();
+  }
+  function primeiro(n){return (n||'').split(' ')[0]||'';}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function pesoVendas(r){return num(r.vendas)+PESO_UP*num(r.upgrade);}
+  function lerInputs(){
+    var r={};['campanha','dados','aprovacoes','contratos','vendas','upgrade'].forEach(function(c){var e=document.getElementById('md-'+c);r[c]=e?(parseInt(e.value)||0):0;});
+    return r;
+  }
+  function valorInd(r,c){return c==='vendas'?pesoVendas(r):num(r[c]);}
+  function fmt(n){return (Math.round(n*100)/100).toString().replace('.',',');}
+
+  function carregarHist(cb){
+    var uid=meuUID(),mes=(_parcData||'').slice(0,7),chave=uid+'|'+mes+'|'+_timeAtual;
+    if(!uid){_md.hist=[];_md.chave='';cb&&cb();return;}
+    db.collection('parciais').where('timeId','==',_timeAtual).get().then(function(snap){
+      var porData={},ordem={'17h30':3,'15h':2,'12h':1};
+      snap.forEach(function(doc){
+        var d=doc.data();if(!d.date||d.date.slice(0,7)!==mes)return;
+        var o=ordem[d.period]||4;if(!porData[d.date]||o>(ordem[porData[d.date].period]||4))porData[d.date]=d;
+      });
+      var h=[];
+      Object.keys(porData).sort().forEach(function(dt){
+        var r=(porData[dt].dados||{})[uid];
+        if(r&&r.status==='presente'&&(num(r.campanha)+num(r.dados)+num(r.aprovacoes)+num(r.contratos)+num(r.vendas)+num(r.upgrade))>0)h.push({date:dt,r:r});
+      });
+      _md.hist=h;_md.chave=chave;cb&&cb();
+    }).catch(function(){_md.hist=[];cb&&cb();});
+  }
+  function carregarVideos(cb){
+    if(_md.videos&&_md.videosTime===_timeAtual){cb&&cb();return;}
+    db.collection('config').doc('videos_'+_timeAtual).get().then(function(d){
+      _md.videos=(d.exists&&d.data().itens)||[];_md.videosTime=_timeAtual;cb&&cb();
+    }).catch(function(){_md.videos=[];_md.videosTime=_timeAtual;cb&&cb();});
+  }
+  function linhaDia(cur){
+    // dias do mês = histórico (sem o dia aberto) + dia aberto, se tiver algo
+    var dias=_md.hist.filter(function(x){return x.date!==_parcData;});
+    var soma=0;for(var k in cur)soma+=num(cur[k]);
+    if(soma>0)dias.push({date:_parcData,r:cur});
+    dias.sort(function(a,b){return a.date<b.date?-1:1;});
+    return dias;
+  }
+  function analisarDia(cur){
+    var pct={},faltas=[],gargalo=null;
+    ORDEM.forEach(function(c){var v=valorInd(cur,c);pct[c]=Math.min(1,v/METAS[c]);if(v<METAS[c])faltas.push(c);});
+    for(var i=0;i<ORDEM.length;i++){if(pct[ORDEM[i]]<0.7){gargalo=ORDEM[i];break;}}
+    if(!gargalo&&faltas.length)gargalo=faltas[0];
+    return {pct:pct,faltas:faltas,gargalo:gargalo};
+  }
+  function analisarMes(dias){
+    var n=dias.length,tot={},bateu={};
+    ORDEM.forEach(function(c){tot[c]=0;bateu[c]=0;});
+    dias.forEach(function(d){ORDEM.forEach(function(c){var v=valorInd(d.r,c);tot[c]+=v;if(v>=METAS[c])bateu[c]++;});});
+    var medias={},pctm={};
+    ORDEM.forEach(function(c){medias[c]=n?tot[c]/n:0;pctm[c]=Math.min(1,medias[c]/METAS[c]);});
+    var fraco=null,forte=null;
+    if(n){ORDEM.forEach(function(c){if(fraco===null||pctm[c]<pctm[fraco])fraco=c;if(forte===null||pctm[c]>pctm[forte])forte=c;});}
+    var tend=null;
+    if(n>=6){
+      var ult=dias.slice(-3),ant=dias.slice(0,-3);
+      function media(a,c){return a.length?a.reduce(function(s,d){return s+valorInd(d.r,c);},0)/a.length:0;}
+      tend={campanha:media(ult,'campanha')-media(ant,'campanha'),vendas:media(ult,'vendas')-media(ant,'vendas')};
+    }
+    return {n:n,tot:tot,bateu:bateu,medias:medias,pctm:pctm,fraco:fraco,forte:forte,tend:tend};
+  }
+  function barra(p,cor){return '<div style="height:7px;border-radius:4px;background:var(--cb);overflow:hidden;"><div style="height:100%;width:'+Math.round(p*100)+'%;background:'+cor+';"></div></div>';}
+  function corPct(p){return p>=1?'#16a34a':p>=0.7?'#f59e0b':'#dc2626';}
+
+  window.meuDiaRender=function(){
+    var host=document.getElementById('meu-dia');if(!host)return;
+    var uid=meuUID();if(!uid){host.innerHTML='';return;}
+    var atual=(_parcDados&&_parcDados[uid])||{};
+    var ja=document.getElementById('md-campanha')&&_md.renderData===_parcData&&_md.renderUid===uid;_md.renderData=_parcData;_md.renderUid=uid;
+    var cur=ja?lerInputs():{campanha:num(atual.campanha),dados:num(atual.dados),aprovacoes:num(atual.aprovacoes),contratos:num(atual.contratos),vendas:num(atual.vendas),upgrade:num(atual.upgrade)};
+    var nome=primeiro(meuNome());
+    var html='<div class="fc"><div class="sh"><span class="emo">🎯 </span>Meu dia <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+esc((_parcData||'').split('-').reverse().join('/'))+'</span></div>';
+    html+='<div style="padding:4px 16px 8px;font-size:12px;color:var(--tm);">Lance a sua parcial do dia. O feedback se atualiza sozinho conforme você preenche.</div>';
+    html+='<div id="md-campos" style="padding:0 16px;">';
+    var linhas=ORDEM.map(function(c){return {c:c,l:ROT[c]+' <span style="color:var(--tm);font-weight:400;">(meta '+METAS[c]+')</span>'};});
+    linhas.splice(5,0,{c:'upgrade',l:'Upgrades <span style="color:var(--tm);font-weight:400;">(vale 75% de uma venda)</span>'});
+    linhas.forEach(function(x){
+      var v=cur[x.c]||0,meta=METAS[x.c];
+      html+='<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--cb);">';
+      html+='<div style="flex:1;font-size:13px;font-weight:600;">'+x.l+(meta?'<div style="margin-top:5px;" id="md-bar-'+x.c+'"></div>':'')+'</div>';
+      html+='<input type="number" min="0" id="md-'+x.c+'" value="'+(v||'')+'" placeholder="0" oninput="meuDiaAtualizar()" style="width:64px;padding:8px;border-radius:8px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);font-size:15px;font-weight:700;text-align:center;"/>';
+      html+='</div>';
+    });
+    html+='</div>';
+    html+='<div class="aa"><button onclick="meuDiaSalvar()" style="flex:1;padding:13px;border-radius:10px;border:none;background:var(--v);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">💾 Salvar meu dia</button></div>';
+    html+='<div id="md-feedback" style="padding:4px 16px 14px;"></div></div>';
+    host.innerHTML=html;
+    meuDiaAtualizar();
+    if(_md.chave!==uid+'|'+(_parcData||'').slice(0,7)+'|'+_timeAtual){carregarHist(meuDiaAtualizar);}
+    carregarVideos(meuDiaAtualizar);
+  };
+  window.meuDiaAtualizar=function(){
+    var fb=document.getElementById('md-feedback');if(!fb)return;
+    var cur=lerInputs(),A=analisarDia(cur),nome=primeiro(meuNome());
+    ORDEM.forEach(function(c){var b=document.getElementById('md-bar-'+c);if(b){b.innerHTML=barra(A.pct[c],corPct(A.pct[c]));}});
+    var soma=0;for(var k in cur)soma+=cur[k];
+    var h='';
+    // Dia
+    h+='<div style="margin-top:6px;padding:12px 14px;border-radius:12px;background:var(--p);">';
+    h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin-bottom:6px;">Feedback do dia</div>';
+    if(!soma){h+='<div style="font-size:13px;">'+(nome?esc(nome)+', preencha':'Preencha')+' os números do seu dia para ver a análise.</div>';}
+    else if(!A.faltas.length){h+='<div style="font-size:13px;line-height:1.55;">🔥 '+(nome?esc(nome)+', ':'')+'dia batido! Você fechou todas as metas. Mantenha esse ritmo e registre o que funcionou hoje para repetir amanhã.</div>';}
+    else{
+      h+='<div style="font-size:13px;line-height:1.55;">'+(nome?esc(nome)+', ':'')+MSG[A.gargalo](fmt(valorInd(cur,A.gargalo)))+'</div>';
+      h+='<div style="margin-top:8px;font-size:12px;color:var(--tm);">Falta para a meta: '+A.faltas.map(function(c){var f=METAS[c]-valorInd(cur,c);return ROT[c].toLowerCase()+' <b style="color:var(--t);">'+fmt(f)+'</b>';}).join(' · ')+'</div>';
+      h+='<div style="margin-top:8px;font-size:12px;"><b>O que fazer agora:</b><ul style="margin:4px 0 0 18px;padding:0;">'+DICAS[A.gargalo].map(function(t){return '<li style="margin:3px 0;">'+esc(t)+'</li>';}).join('')+'</ul></div>';
+    }
+    // conversões
+    if(cur.campanha>0){
+      var conv=[['Ficha por campanha',cur.dados,cur.campanha,35],['Aprovação por ficha',cur.aprovacoes,cur.dados,57],['Contrato por aprovação',cur.contratos,cur.aprovacoes,100],['Venda por contrato',pesoVendas(cur),cur.contratos,50]];
+      h+='<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">';
+      conv.forEach(function(x){if(!x[2])return;var p=Math.round(x[1]/x[2]*100);h+='<span style="font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--cb);">'+x[0]+': <b style="color:'+(p>=x[3]*0.85?'#16a34a':'#dc2626')+';">'+p+'%</b> <span style="color:var(--tm);">(ideal ~'+x[3]+'%)</span></span>';});
+      h+='</div>';
+    }
+    h+='</div>';
+    // Mês
+    var dias=linhaDia(cur),M=analisarMes(dias);
+    h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--p);">';
+    h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin-bottom:6px;">Meu mês · '+M.n+' dia'+(M.n!==1?'s':'')+' lançado'+(M.n!==1?'s':'')+'</div>';
+    if(!M.n){h+='<div style="font-size:13px;">Assim que você lançar o primeiro dia, a análise do mês começa aqui.</div>';}
+    else{
+      h+='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;">';
+      ORDEM.forEach(function(c){h+='<div><div style="font-size:10px;color:var(--tm);">'+ROT[c]+'</div><div style="font-size:18px;font-weight:900;color:'+corPct(M.pctm[c])+';">'+fmt(M.tot[c])+'</div><div style="font-size:10px;color:var(--tm);">média '+fmt(M.medias[c])+'/dia</div><div style="font-size:10px;color:var(--tm);">meta batida '+M.bateu[c]+'x</div></div>';});
+      h+='</div>';
+      var txt=[];
+      txt.push('Seu ponto mais fraco no mês é <b>'+ROT[M.fraco].toLowerCase()+'</b> (média '+fmt(M.medias[M.fraco])+' por dia, meta '+METAS[M.fraco]+').');
+      if(M.forte&&M.forte!==M.fraco)txt.push('Seu ponto forte é <b>'+ROT[M.forte].toLowerCase()+'</b>.');
+      if(M.tend){var t=M.tend.campanha;txt.push('Nos últimos 3 dias suas campanhas estão '+(t>0.5?'<b style="color:#16a34a;">subindo</b>':t<-0.5?'<b style="color:#dc2626;">caindo</b>':'estáveis')+' em relação aos dias anteriores.');}
+      h+='<div style="margin-top:8px;font-size:12.5px;line-height:1.6;">'+txt.join(' ')+'</div>';
+    }
+    h+='</div>';
+    // Vídeos
+    var gar=A.gargalo&&soma?A.gargalo:(M.n?M.fraco:null);
+    h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--cb);">';
+    h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin-bottom:6px;">📺 Recomendado para você'+(gar?' · '+ROT[gar].toLowerCase():'')+'</div>';
+    var vids=(_md.videos||[]),rec=vids.filter(function(v){return gar&&v.tag===gar;}).concat(vids.filter(function(v){return v.tag==='geral';})).slice(0,3);
+    if(rec.length){rec.forEach(function(v){h+='<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:13px;">▶️ '+esc(v.titulo)+'</a>';});}
+    else{h+='<div style="font-size:12px;color:var(--tm);">'+(vids.length?'Ainda não há vídeo cadastrado para este ponto.':'Os vídeos internos do time aparecem aqui assim que o gestor cadastrar.')+'</div>';}
+    if(typeof _isGestorDoTime==='function'&&_isGestorDoTime(meuUID())){
+      h+='<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);">Gerenciar vídeos do time</summary>';
+      h+='<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"><input type="text" id="mdv-titulo" placeholder="Título do vídeo" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/><input type="text" id="mdv-url" placeholder="Link (YouTube, Drive...)" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/>';
+      h+='<select id="mdv-tag" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);">'+ORDEM.map(function(c){return '<option value="'+c+'">'+ROT[c]+'</option>';}).join('')+'<option value="geral">Geral (aparece sempre)</option></select>';
+      h+='<button onclick="meuDiaAddVideo()" style="padding:10px;border-radius:9px;border:none;background:var(--v);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;">+ Adicionar vídeo</button></div>';
+      h+=vids.map(function(v,i){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--cb);"><span>'+esc(v.titulo)+' <span style="color:var(--tm);">· '+esc(ROT[v.tag]||'Geral')+'</span></span><button onclick="meuDiaRemVideo('+i+')" style="background:transparent;border:none;color:#94A3B8;cursor:pointer;">×</button></div>';}).join('');
+      h+='</details>';
+    }
+    h+='</div>';
+    fb.innerHTML=h;
+  };
+  function salvarVideos(){
+    return db.collection('config').doc('videos_'+_timeAtual).set({timeId:_timeAtual,itens:_md.videos||[]},{merge:true}).then(function(){toast('✅ Vídeos atualizados');meuDiaAtualizar();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');});
+  }
+  window.meuDiaAddVideo=function(){
+    var t=(document.getElementById('mdv-titulo').value||'').trim(),u=(document.getElementById('mdv-url').value||'').trim(),g=document.getElementById('mdv-tag').value;
+    if(!t||!/^https?:\/\//i.test(u)){toast('Informe o título e um link começando com http','#c0392b');return;}
+    (_md.videos=_md.videos||[]).push({titulo:t,url:u,tag:g});salvarVideos();
+  };
+  window.meuDiaRemVideo=function(i){_md.videos.splice(i,1);salvarVideos();};
+  window.meuDiaSalvar=function(){
+    var uid=meuUID();if(!uid){toast('Faça login para salvar','#c0392b');return;}
+    var cur=lerInputs(),nome=meuNome()||'(sem nome)';
+    var row={nome:nome,status:'presente'};for(var k in cur)row[k]=cur[k];
+    var dados={};dados[uid]=row;
+    db.collection('parciais').doc(_timeAtual+'_'+_parcData).set({timeId:_timeAtual,date:_parcData,atualizadoEm:firebase.firestore.FieldValue.serverTimestamp(),dados:dados},{merge:true}).then(function(){
+      if(!_parcDados[uid])_parcDados[uid]={};
+      for(var k2 in row)_parcDados[uid][k2]=row[k2];
+      if(!(_parcMembros||[]).some(function(m){return m.uid===uid;}))_parcMembros.push({uid:uid,nome:nome});
+      toast('✅ '+(primeiro(nome)?primeiro(nome)+', ':'')+'seu dia foi salvo!');
+      carregarHist(function(){meuDiaAtualizar();});
+      _parcRenderTabela();_parcRenderControle();
+    }).catch(function(e){toast('Erro ao salvar: '+e.message,'#c0392b');});
+  };
+  var rt=_parcRenderTabela;
+  _parcRenderTabela=function(){rt();try{meuDiaRender();}catch(e){}};
 })();
 </script>
 </body>

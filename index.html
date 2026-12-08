@@ -9221,6 +9221,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     });});
     return best;
   }
+  window.__fichaAcha=achaModelo;
+  window.__fichaTodos=function(){var kwAll=opts('dl-modelo-kw'),iB=kwAll.indexOf('G 310 R'),iV=kwAll.indexOf('Polo Track 1.0');return opts('dl-modelo-bmw').concat(opts('dl-modelo-vw'),iB>0?kwAll.slice(0,iB):kwAll,iV>0?kwAll.slice(iV):[]);};
   function fld(id,val){var e=document.getElementById(id);if(e&&val!==undefined&&val!==''){e.value=val;e.dispatchEvent(new Event('input',{bubbles:true}));return true;}return false;}
   window.fichaParse=function(txt){
     var r={},L=txt.replace(/\r/g,'').split('\n');
@@ -9790,5 +9792,76 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   document.addEventListener('touchend',function(e){if(_tx===null)return;var dx=e.changedTouches[0].clientX-_tx;_tx=null;if(Math.abs(dx)>70)apresIr(dx<0?1:-1);},{passive:true});
 })();
 </script>
+<script>
+// ===== Leitor inteligente de ficha: acha os dados pelo conteúdo, em qualquer formato =====
+(function(){
+  var base=window.fichaParse;
+  function fmt(n){return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function money(s){
+    if(!s)return null;s=String(s).toLowerCase().replace(/r\$/g,'');
+    var m=s.match(/(\d[\d.,]*)\s*(mil\b|k\b)?/);if(!m)return null;
+    var t=m[1].replace(/[.,]+$/,''),v;
+    if(/,\d{1,2}$/.test(t))v=parseFloat(t.replace(/\./g,'').replace(',','.'));
+    else if(/^\d+\.\d{1,2}$/.test(t))v=parseFloat(t);
+    else v=parseFloat(t.replace(/[.,]/g,''));
+    if(isNaN(v))return null;if(m[2])v*=1000;return v;
+  }
+  function apos(line,re){ // primeiro valor em R$ depois da palavra-chave (prefere o que vem após ":")
+    var m=line.match(re);if(!m)return null;
+    var rest=line.slice(m.index+m[0].length);
+    var c=rest.match(/^[^:\n]{0,30}:\s*(?:r\$\s*)?(\d[\d.,]*\s*(?:mil\b|k\b)?)/i)||rest.match(/^[^\d\n]{0,30}?(?:r\$\s*)?(\d[\d.,]*\s*(?:mil\b|k\b)?)/i);
+    return c?money(c[1]):null;
+  }
+  window.fichaParse=function(txt){
+    var r=base(txt),L=txt.replace(/\r/g,'').split('\n'),flat=txt;
+    function pega(re,g){var m=flat.match(re);return m?(m[g||1]||'').trim():'';}
+    // nome / consultor com rótulos alternativos
+    if(!r.nome)r.nome=pega(/^\s*[>\-•*]*\s*(?:nome(?:\s+completo)?|cliente|titular)\s*[:\-–]\s*([^\n]+)$/im);
+    if(!r.consultor)r.consultor=pega(/^\s*[>\-•*👔\s]*(?:consultora?|vendedora?|atendente)\s*[:\-–]\s*([^\n]+)$/im);
+    if(!r.mae)r.mae=pega(/m[aã]e\s*[:\-–]\s*([^\n]+)$/im);
+    // por padrão de conteúdo
+    if(!r.email)r.email=pega(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/);
+    if(!r.cpf){r.cpf=pega(/(?<![\d.\/])(\d{3}\.\d{3}\.\d{3}-\d{2})(?![\d])/)||pega(/cpf[^\d\n]{0,10}(\d{11})(?!\d)/i);
+      if(r.cpf&&/^\d{11}$/.test(r.cpf))r.cpf=r.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');}
+    if(!r.nasc){r.nasc=pega(/nasc\w*[^\d\n]{0,12}(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
+      if(!r.nasc){var ds=flat.match(/\b\d{2}\/\d{2}\/(19\d{2}|200[0-8])\b/);if(ds)r.nasc=ds[0];}}
+    if(!r.cep)r.cep=pega(/\b(\d{5}-?\d{3})\b/);
+    if(!r.tel){var t=flat.match(/(?:\+?55\s*)?\(?\b(\d{2})\)?\s*(9\s?\d{4})[-\s]?(\d{4})\b/);if(t)r.tel='('+t[1]+') '+t[2].replace(/\s/g,'')+'-'+t[3];}
+    // valores por linha
+    var prim=null,dem=null,lan=null,cred=null,prazo=r.prazo;
+    L.forEach(function(l){
+      var low=l.toLowerCase();
+      if(/\blance\b/.test(low)&&lan===null){var v=apos(l,/lance/i);if(v&&v>=100)lan=v;}
+      if(/(cr[eé]dito|carta|valor\s+(?:do\s+)?(?:bem|plano|total|da\s+carta))/i.test(low)&&cred===null){var c=apos(l,/(cr[eé]dito|carta|valor\s+(?:do\s+)?(?:bem|plano|total|da\s+carta))/i);if(c&&c>=1000)cred=c;}
+      if(/(primeira|1[ªa°º]\s*parcela|1a\s*parcela|ades[aã]o|entrada)/i.test(low)&&prim===null){var p=apos(l,/(primeira(?:\s+parcela)?|1[ªa°º]\s*parcela|1a\s*parcela|ades[aã]o|entrada)/i);if(p)prim=p;}
+      else if(/(demais|pr[oó]xim|restante|outras|2[ªa°º]\s*parcela|mensalidade|parcelas?\b)/i.test(low)&&dem===null&&!/primeira/i.test(low)){var d=apos(l,/(demais|pr[oó]ximas?|restantes?|outras|2[ªa°º]|mensalidade|parcelas?)/i);if(d)dem=d;}
+      if(!prazo){var pz=low.match(/(\d{2,3})\s*(?:meses|x\b|parcelas)/)||low.match(/prazo[^\d\n]{0,12}(\d{2,3})/);if(pz&&+pz[1]>=12&&+pz[1]<=240)prazo=pz[1];}
+    });
+    if(!dem){L.forEach(function(l){if(dem===null){var m=l.match(/(?:r\$\s*)?(\d[\d.,]*)\s*(?:reais\s*)?(?:por\s+m[eê]s|ao\s+m[eê]s|\/\s*m[eê]s|mensais|mensal)/i);if(m){var d=money(m[1]);if(d&&d<20000)dem=d;}}});}
+    if(!r.nome){for(var i=0;i<L.length;i++){var ln=L[i].replace(/^[\s>\-•*]+/,'').trim();
+      if(/^[A-Za-zÀ-ÿ'.]+(?:\s+(?:d[aeo]s?|e|[A-Za-zÀ-ÿ'.]+)){1,6}$/.test(ln)&&!/^(oi|ol[aá]|bom|boa|segue|ficha|cliente|dados|modelo|lance|consultor|endere|plano|obs)/i.test(ln)&&!window.__fichaAcha(ln)){
+        r.nome=ln.replace(/\w\S*/g,function(w){return /^(da|de|do|das|dos|e)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();});break;}}}
+    if(!r.lance&&lan)r.lance=fmt(lan);
+    if(!r.primeira&&prim)r.primeira=fmt(prim);
+    if(!r.demais&&dem)r.demais=fmt(dem);
+    if(!r.credito&&cred)r.credito=fmt(cred);
+    if(prazo)r.prazo=prazo;
+    // modelo: procura qualquer modelo conhecido no texto (o mais longo vence)
+    if(window.__fichaAcha){
+      var best=null,nrm=function(t){return (t||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');};
+      if(!r.modeloTxt||!window.__fichaAcha(r.modeloTxt)){
+        L.forEach(function(l){var nl=nrm(l);if(nl.length<3)return;
+          window.__fichaTodos().forEach(function(o){var no=nrm(o);if(no.length>=3&&nl.indexOf(no)>-1&&(!best||no.length>nrm(best).length))best=o;});});
+        if(best)r.modeloTxt=best;
+      }
+    }
+    if(!r.credito&&r.modeloTxt){L.forEach(function(l){if(!r.credito&&l.toLowerCase().indexOf(r.modeloTxt.toLowerCase())>-1){
+      var rest=l.slice(l.toLowerCase().indexOf(r.modeloTxt.toLowerCase())+r.modeloTxt.length).split(/lance/i)[0];
+      var m=rest.match(/(?:r\$\s*)?(\d[\d.,]*\s*(?:mil\b|k\b)?)/i);if(m){var c=money(m[1]);if(c&&c>=5000)r.credito=fmt(c);}}});}
+    return r;
+  };
+})();
+</script>
+
 </body>
 </html>

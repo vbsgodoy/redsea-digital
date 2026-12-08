@@ -1563,11 +1563,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
       <div id="gestor-evolucao" style="padding:16px 24px;"></div>
     </div>
 
-    <div class="fc" style="margin-bottom:20px;">
-      <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bar%20chart/3D/bar_chart_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Documentos gerados por consultor</div>
-      <div id="gestor-historico" style="padding:8px 0;max-height:600px;overflow-y:auto;"></div>
-    </div>
-
+    
     <div class="fc" style="margin-bottom:20px;">
       <div class="sh" style="cursor:pointer;justify-content:space-between;" onclick="gestorToggleAcesso()">
         <div style="display:flex;align-items:center;"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bust%20in%20silhouette/3D/bust_in_silhouette_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Gerenciar Acesso</div>
@@ -2668,7 +2664,7 @@ function renderGestor(){
   if(metaTimeInput && !metaTimeInput.value)metaTimeInput.value=_gestorGetMetaTime();
   resumoHost.innerHTML='<div class="hem">Carregando...</div>';
   tabelaHost.innerHTML='';
-  atividadeHost.innerHTML='';
+  if(atividadeHost)atividadeHost.innerHTML='';
 
   Promise.all([
     db.collection('perfis_publicos').get(),
@@ -2925,7 +2921,7 @@ function renderGestor(){
         '</tr>';
       }).join('')+
       '</table></div>';
-    atividadeHost.innerHTML=linhas.length?atividadeTabela:'<div class="hem" style="padding:20px;">Ninguém com dados ainda.</div>';
+    if(atividadeHost)atividadeHost.innerHTML=linhas.length?atividadeTabela:'<div class="hem" style="padding:20px;">Ninguém com dados ainda.</div>';
 
     // ===== FOLLOW-UP =====
     var fuHost=document.getElementById('gestor-followup');

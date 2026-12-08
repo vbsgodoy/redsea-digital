@@ -1443,9 +1443,11 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
       <div class="sh"><div class="si" style="background:transparent;"><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bullseye/3D/bullseye_3d.png" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display=&quot;none&quot;;this.parentElement.style.background=&quot;var(--v)&quot;;"></div>Meta do Mês</div>
       <div class="fg">
         <div class="fi"><label>Meta de produção (R$)</label><div class="liw"><div class="lp">R$</div><input type="text" id="pj-meta" placeholder="0.000,00" oninput="fL(this);renderProjecao();"/></div></div>
-        <div class="fi"><label>Dias úteis no mês <span style="color:var(--v);font-weight:400;">(automático)</span></label><input type="number" id="pj-dias-uteis" readonly style="background:var(--p);cursor:not-allowed;opacity:0.8;"/></div>
-        <div class="fi"><label>Dias já trabalhados <span style="color:var(--v);font-weight:400;">(automático)</span></label><input type="number" id="pj-dias-trabalhados" readonly style="background:var(--p);cursor:not-allowed;opacity:0.8;"/></div>
+        <div class="fi"><label>Dias úteis no mês <span id="pj-lbl-u" style="color:var(--v);font-weight:400;">(automático)</span></label><input type="number" min="1" max="31" id="pj-dias-uteis" oninput="pjDiasEditou('u')"/></div>
+        <div class="fi"><label>Dias já trabalhados <span id="pj-lbl-t" style="color:var(--v);font-weight:400;">(automático)</span></label><input type="number" min="0" max="31" id="pj-dias-trabalhados" oninput="pjDiasEditou('t')"/></div>
       </div>
+      <div style="padding:0 24px 6px;font-size:12px;color:var(--tm);line-height:1.5;">Tem recesso, folga ou o mês fecha antes? <b>Edite os dias</b> e a projeção se ajusta. O valor fica salvo para este mês.
+        <button type="button" onclick="pjAtualizarDiasAutomatico()" style="margin-left:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--cb);background:transparent;color:var(--v);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 Voltar ao automático</button></div>
       <div id="pj-resumo-meta" style="padding:0 24px 20px;"></div>
     </div>
 
@@ -3313,19 +3315,35 @@ function _pjDiasTrabalhadosAteHoje(ano,mes){
   }
   return count;
 }
+var _pjManualU=false,_pjManualT=false;
+function _pjMesChave(){var h=new Date();return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');}
+function _pjMarcaManual(){
+  var u=document.getElementById('pj-lbl-u'),t=document.getElementById('pj-lbl-t');
+  if(u)u.textContent=_pjManualU?'(ajustado por você)':'(automático)';
+  if(t)t.textContent=_pjManualT?'(ajustado por você)':'(automático)';
+}
+function pjDiasEditou(qual){
+  if(qual==='u')_pjManualU=true;else _pjManualT=true;
+  _pjMarcaManual();renderProjecao();
+}
 function pjAtualizarDiasAutomatico(){
   var hoje=new Date();
+  _pjManualU=false;_pjManualT=false;_pjMarcaManual();
   document.getElementById('pj-dias-uteis').value=_pjDiasUteisMes(hoje.getFullYear(),hoje.getMonth());
   document.getElementById('pj-dias-trabalhados').value=_pjDiasTrabalhadosAteHoje(hoje.getFullYear(),hoje.getMonth());
   renderProjecao();
-  toast('🔄 Dias atualizados automaticamente!');
+  toast('🔄 Dias voltaram ao automático!');
 }
 function renderComissaoTab(){
   var meta=_pjGetMeta();
   var hoje=new Date();
   if(meta.meta)document.getElementById('pj-meta').value=meta.meta;
-  document.getElementById('pj-dias-uteis').value=_pjDiasUteisMes(hoje.getFullYear(),hoje.getMonth());
-  document.getElementById('pj-dias-trabalhados').value=_pjDiasTrabalhadosAteHoje(hoje.getFullYear(),hoje.getMonth());
+  var _mc=_pjMesChave();
+  _pjManualU=!!(meta.manualU&&meta.mesDias===_mc&&meta.diasUteis);
+  _pjManualT=!!(meta.manualT&&meta.mesDias===_mc&&meta.diasTrabalhados!==undefined&&meta.diasTrabalhados!=='');
+  document.getElementById('pj-dias-uteis').value=_pjManualU?meta.diasUteis:_pjDiasUteisMes(hoje.getFullYear(),hoje.getMonth());
+  document.getElementById('pj-dias-trabalhados').value=_pjManualT?meta.diasTrabalhados:_pjDiasTrabalhadosAteHoje(hoje.getFullYear(),hoje.getMonth());
+  _pjMarcaManual();
   document.getElementById('pj-data').value=_hojeLocalISO();
   renderProjecao();
   _pjRenderListaVendas();
@@ -3336,7 +3354,8 @@ function renderProjecao(){
   _pjSetMeta({
     meta:v('pj-meta'),
     diasUteis:v('pj-dias-uteis'),
-    diasTrabalhados:v('pj-dias-trabalhados')
+    diasTrabalhados:v('pj-dias-trabalhados'),
+    manualU:_pjManualU?1:0,manualT:_pjManualT?1:0,mesDias:_pjMesChave()
   });
   var metaNum=_propNum2('pj-meta');
   var diasUteis=parseInt(v('pj-dias-uteis'))||0;

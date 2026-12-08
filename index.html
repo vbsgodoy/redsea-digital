@@ -9593,7 +9593,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   };
   var BC_URL='https://www.bcb.gov.br/estabilidadefinanceira/encontreinstituicao';
   var DIGITAL={legal:'Digital Consórcio LTDA',cnpj:'23.921.370/0001-67'};
-  var S={i:0,adm:null,pessoal:null,padrao:{},padraoCarregado:false,cfgOpen:false,dir:1};
+  var S={i:0,adm:null,pessoal:null,padrao:{},padraoCarregado:false,cfgOpen:false,envOpen:false,cliente:'',dir:1};
+  var LINK_BASE='https://vbsgodoy.github.io/redsea-digital/apresentacao.html';
   var TITULOS=['Quem somos','Como funciona','A administradora','Confira você mesmo','Próximos passos'];
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function logoSrc(id){var e=document.getElementById(id);return e&&e.getAttribute('src')||'';}
@@ -9713,6 +9714,22 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     }
     return h;
   }
+  function linkCliente(){
+    var c=cfg(),a=admAtual(),P=new URLSearchParams();
+    P.set('a',a.k);if(S.cliente.trim())P.set('c',S.cliente.trim());
+    P.set('n',consultor());if((c.insta||'').trim())P.set('i',c.insta.trim());if((c.site||'').trim())P.set('s',c.site.trim());if((c.whats||'').trim())P.set('w',c.whats.trim());
+    var o=ADMS[a.k];if(a.site&&a.site!==o.site)P.set('as',a.site);if(a.bacen&&a.bacen!==o.bacen)P.set('ab',a.bacen);if(a.end&&a.end!==o.end)P.set('ae',a.end);
+    return LINK_BASE+'?'+P.toString();
+  }
+  function msgCliente(){var a=admAtual(),n=(S.cliente||'').trim().split(' ')[0];return 'Olá'+(n?', '+n:'')+'! Preparei uma apresentação com as informações da '+a.curto+' (administradora do seu consórcio) e da Digital Consórcio, com CNPJ e a consulta no Banco Central, para você conferir com tranquilidade: '+linkCliente();}
+  function envPainel(){
+    var a=admAtual();
+    return '<div class="ap-cfg"><b style="color:#fff;font-size:13px;">📤 Enviar esta apresentação ao cliente</b><div>O cliente abre um link com a apresentação completa da <b>'+esc(a.curto)+'</b> e os seus contatos. Troque a administradora no slide 3 antes de enviar.</div>'+
+      '<label>Nome do cliente (opcional)<input type="text" id="apc-cliente" value="'+esc(S.cliente)+'" oninput="apresClienteNome(this.value)" placeholder="Ex.: João Silva"/></label>'+
+      '<label>Link<input type="text" id="apc-link" readonly value="'+esc(linkCliente())+'" onclick="this.select()"/></label>'+
+      '<div class="ap-grid c2"><button type="button" class="ap-btn" onclick="apresEnviarZap()">💬 Enviar pelo WhatsApp</button><button type="button" class="ap-btn o" onclick="apresCopiar(document.getElementById(\'apc-link\').value,\'Link copiado\')">🔗 Copiar link</button></div>'+
+      '<a class="ap-btn o" href="'+esc(linkCliente())+'" target="_blank" rel="noopener" id="apc-prev">👁️ Ver como o cliente verá</a></div>';
+  }
   function cfgPainel(){
     var p=pessoal(),d=S.padrao||{},h='<div class="ap-cfg"><b style="color:#fff;font-size:13px;">Seus dados na apresentação</b><div>Já vêm preenchidos com o padrão do time. Se quiser, altere só para você.</div>';
     [['consultor','Seu nome'],['insta','Instagram (@usuario ou link)'],['site','Site (link)'],['whats','WhatsApp com DDD']].forEach(function(f){h+='<label>'+f[1]+'<input type="text" id="apc-'+f[0]+'" value="'+esc(p[f[0]]||'')+'" placeholder="'+esc(d[f[0]]||'')+'"/></label>';});
@@ -9726,8 +9743,9 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var host=document.getElementById('apres-root');if(!host)return;
     css();carregarPadrao();
     var n=TITULOS.length,h='<div class="ap-stage" id="ap-stage">';
-    h+='<div class="ap-top"><div class="ap-eyebrow">'+(S.i+1)+' / '+n+' · '+TITULOS[S.i]+'</div><div style="display:flex;gap:8px;"><button type="button" class="ap-ic" onclick="apresTela()" title="Tela cheia">⛶</button><button type="button" class="ap-ic" onclick="apresCfgToggle()" title="Configurar">⚙️</button></div></div>';
+    h+='<div class="ap-top"><div class="ap-eyebrow">'+(S.i+1)+' / '+n+' · '+TITULOS[S.i]+'</div><div style="display:flex;gap:8px;"><button type="button" class="ap-ic" onclick="apresEnvToggle()" title="Enviar ao cliente">📤</button><button type="button" class="ap-ic" onclick="apresTela()" title="Tela cheia">⛶</button><button type="button" class="ap-ic" onclick="apresCfgToggle()" title="Configurar">⚙️</button></div></div>';
     h+='<div class="ap-prog"><i style="width:'+Math.round((S.i+1)/n*100)+'%"></i></div>';
+    if(S.envOpen)h+=envPainel();
     if(S.cfgOpen)h+=cfgPainel();
     h+='<div class="ap-body" id="apres-slide">'+slide(S.i)+'</div>';
     h+='<div class="ap-nav"><button type="button" class="s" onclick="apresIr(-1)" '+(S.i===0?'disabled':'')+'>← Anterior</button><div class="ap-dots">'+TITULOS.map(function(t,k){return '<span class="'+(k===S.i?'on':'')+'" title="'+esc(t)+'" onclick="apresIr(0,'+k+')"></span>';}).join('')+'</div><button type="button" class="p" onclick="apresIr(1)" '+(S.i===n-1?'disabled':'')+'>Próximo →</button></div></div>';
@@ -9735,7 +9753,10 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   };
   window.apresIr=function(d,k){S.i=k!==undefined?k:Math.max(0,Math.min(TITULOS.length-1,S.i+d));apresRender();};
   window.apresAdm=function(k){S.adm=k;apresRender();};
-  window.apresCfgToggle=function(){S.cfgOpen=!S.cfgOpen;apresRender();};
+  window.apresCfgToggle=function(){S.cfgOpen=!S.cfgOpen;if(S.cfgOpen)S.envOpen=false;apresRender();};
+  window.apresEnvToggle=function(){S.envOpen=!S.envOpen;if(S.envOpen)S.cfgOpen=false;apresRender();};
+  window.apresClienteNome=function(v){S.cliente=v;var l=document.getElementById('apc-link');if(l)l.value=linkCliente();var p=document.getElementById('apc-prev');if(p)p.href=linkCliente();};
+  window.apresEnviarZap=function(){window.open('https://wa.me/?text='+encodeURIComponent(msgCliente()),'_blank');};
   function lerForm(){
     var o={adm:{}};['consultor','insta','site','whats'].forEach(function(f){o[f]=(document.getElementById('apc-'+f)||{}).value||'';});
     Object.keys(ADMS).forEach(function(k){o.adm[k]={site:(document.getElementById('apc-adm-'+k)||{}).value||'',bacen:(document.getElementById('apc-bacen-'+k)||{}).value||'',end:(document.getElementById('apc-end-'+k)||{}).value||''};});
@@ -9749,9 +9770,9 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     Object.keys(ADMS).forEach(function(k){o.adm[k]={};['site','bacen','end'].forEach(function(x){o.adm[k][x]=(f.adm[k][x]&&f.adm[k][x].trim())?f.adm[k][x]:e.adm[k][x];});});
     db.collection('config').doc('apres_padrao').set(o).then(function(){S.padrao=o;S.pessoal={};salvarPessoal();S.cfgOpen=false;apresRender();if(typeof toast==='function')toast('✅ Padrão salvo para todos');}).catch(function(err){if(typeof toast==='function')toast('Erro ao salvar padrão: '+err.message,'#c0392b');});
   };
-  window.apresCopiar=function(t){
+  window.apresCopiar=function(t,msg){
     try{navigator.clipboard.writeText(t);}catch(e){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e2){}document.body.removeChild(x);}
-    if(typeof toast==='function')toast('📋 CNPJ copiado: '+t);
+    if(typeof toast==='function')toast(msg?'🔗 '+msg:'📋 CNPJ copiado: '+t);
   };
   window.apresTela=function(){var el=document.getElementById('ap-stage');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}catch(e){}};
   document.addEventListener('keydown',function(e){

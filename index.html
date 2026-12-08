@@ -9587,106 +9587,181 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
 // ===== APRESENTAÇÃO AO CLIENTE (slides interativos para mostrar na ligação/reunião) =====
 (function(){
   var ADMS={
-    recon:{k:'recon',nome:'Consórcio Nacional Recon',legal:'Consórcio Nacional Recon S.A.',cnpj:'23.767.155/0001-53',bacen:'',end:'',site:'',marcas:'BMW Motorrad, Kawasaki e imóveis'},
-    ancora:{k:'ancora',nome:'Âncora Administradora',legal:'Âncora Administradora de Consórcios S.A.',cnpj:'60.375.243/0001-36',bacen:'03/00/188/89',end:'Av. Dr. Antônio Barbosa Filho, 1260 – Franca/SP',site:'https://www.ancoraconsorcios.com.br',marcas:'Kawasaki e outros planos'},
-    embracon:{k:'embracon',nome:'Embracon',legal:'Embracon Administradora de Consórcio LTDA',cnpj:'58.113.812/0001-23',bacen:'3/00/223/88',end:'Alameda Europa, 150 – Centro Empresarial Tamboré – Santana de Parnaíba/SP',site:'https://www.embracon.com.br',marcas:'Volkswagen e outros planos'}
+    recon:{k:'recon',nome:'Consórcio Nacional Recon',curto:'Recon',legal:'Consórcio Nacional Recon S.A.',cnpj:'23.767.155/0001-53',bacen:'',end:'',site:'',marcas:'BMW Motorrad, Kawasaki e imóveis',logo:'_lrecon'},
+    ancora:{k:'ancora',nome:'Âncora Administradora',curto:'Âncora',legal:'Âncora Administradora de Consórcios S.A.',cnpj:'60.375.243/0001-36',bacen:'03/00/188/89',end:'Av. Dr. Antônio Barbosa Filho, 1260 – Franca/SP',site:'https://www.ancoraconsorcios.com.br',marcas:'Kawasaki e outros planos',logo:'_la'},
+    embracon:{k:'embracon',nome:'Embracon',curto:'Embracon',legal:'Embracon Administradora de Consórcio LTDA',cnpj:'58.113.812/0001-23',bacen:'3/00/223/88',end:'Alameda Europa, 150 – Centro Empresarial Tamboré – Santana de Parnaíba/SP',site:'https://www.embracon.com.br',marcas:'Volkswagen e outros planos',logo:'_lembracon'}
   };
   var BC_URL='https://www.bcb.gov.br/estabilidadefinanceira/encontreinstituicao';
   var DIGITAL={legal:'Digital Consórcio LTDA',cnpj:'23.921.370/0001-67'};
-  var S={i:0,adm:null,cfg:null,cfgOpen:false};
+  var S={i:0,adm:null,pessoal:null,padrao:{},padraoCarregado:false,cfgOpen:false,dir:1};
   var TITULOS=['Quem somos','Como funciona','A administradora','Confira você mesmo','Próximos passos'];
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function logoSrc(id){var e=document.getElementById(id);return e&&e.getAttribute('src')||'';}
+  function pessoal(){if(!S.pessoal){try{S.pessoal=JSON.parse(localStorage.getItem('rsd_apres_cfg')||'{}');}catch(e){S.pessoal={};}}return S.pessoal;}
+  // configuração efetiva = padrão do time + ajustes pessoais (o pessoal vence quando preenchido)
   function cfg(){
-    if(!S.cfg){try{S.cfg=JSON.parse(localStorage.getItem('rsd_apres_cfg')||'{}');}catch(e){S.cfg={};}}
-    return S.cfg;
+    var p=pessoal(),d=S.padrao||{},o={};
+    ['consultor','insta','site','whats'].forEach(function(f){o[f]=(p[f]&&String(p[f]).trim())?p[f]:(d[f]||'');});
+    o.adm={};Object.keys(ADMS).forEach(function(k){var pa=(p.adm||{})[k]||{},da=(d.adm||{})[k]||{};o.adm[k]={};['site','bacen','end'].forEach(function(f){o.adm[k][f]=(pa[f]&&String(pa[f]).trim())?pa[f]:(da[f]||'');});});
+    return o;
   }
-  function salvarCfg(){try{localStorage.setItem('rsd_apres_cfg',JSON.stringify(S.cfg));}catch(e){}
-    try{if(typeof _currentUID!=='undefined'&&_currentUID)db.collection('usuarios').doc(_currentUID).set({apresCfg:S.cfg},{merge:true});}catch(e){}}
+  function salvarPessoal(){try{localStorage.setItem('rsd_apres_cfg',JSON.stringify(S.pessoal));}catch(e){}
+    try{if(typeof _currentUID!=='undefined'&&_currentUID)db.collection('usuarios').doc(_currentUID).set({apresCfg:S.pessoal},{merge:true});}catch(e){}}
+  function carregarPadrao(){
+    if(S.padraoCarregado)return;S.padraoCarregado=true;
+    try{db.collection('config').doc('apres_padrao').get().then(function(d){
+      if(d.exists){S.padrao=d.data()||{};apresRender();return;}
+      // ainda não existe padrão: se um gestor já tem dados preenchidos, eles viram o padrão de todos
+      var p=pessoal(),tem=['consultor','insta','site','whats'].some(function(f){return p[f]&&String(p[f]).trim();});
+      if(tem&&typeof _isGestorDoTime==='function'&&typeof _currentUID!=='undefined'&&_currentUID&&_isGestorDoTime(_currentUID)){
+        db.collection('config').doc('apres_padrao').set(p).then(function(){S.padrao=p;S.pessoal={};salvarPessoal();apresRender();});
+      }
+    }).catch(function(){});}catch(e){}
+  }
   function admAtual(){
-    var c=cfg();
-    var k=S.adm||(typeof _admEf==='function'?_admEf():'recon');
+    var c=cfg(),k=S.adm||(typeof _admEf==='function'?_admEf():'recon');
     var a=ADMS[k]||ADMS.recon,o={};for(var x in a)o[x]=a[x];
-    var cs=(c.adm&&c.adm[k])||{};if(cs.site)o.site=cs.site;if(cs.bacen)o.bacen=cs.bacen;if(cs.end)o.end=cs.end;
+    var cs=c.adm[k]||{};if(cs.site)o.site=cs.site;if(cs.bacen)o.bacen=cs.bacen;if(cs.end)o.end=cs.end;
     return o;
   }
   function insta(){var u=(cfg().insta||'').trim();if(!u)return '';return /^https?:/i.test(u)?u:'https://instagram.com/'+u.replace(/^@/,'');}
+  function instaTxt(){var u=(cfg().insta||'').trim();if(!u)return '';return /^https?:/i.test(u)?u.replace(/^https?:\/\/(www\.)?instagram\.com\//i,'@').replace(/\/$/,''):('@'+u.replace(/^@/,''));}
   function site(){var u=(cfg().site||'').trim();if(!u)return '';return /^https?:/i.test(u)?u:'https://'+u;}
+  function siteTxt(){return site().replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'');}
   function zap(){var n=(cfg().whats||'').replace(/\D/g,'');if(!n)return '';if(n.length<=11)n='55'+n;return 'https://wa.me/'+n;}
+  function zapTxt(){var n=(cfg().whats||'').replace(/\D/g,'');if(n.length<10)return '';return '('+n.slice(-11,-9)+') '+n.slice(-9,-4)+'-'+n.slice(-4);}
   function consultor(){return (cfg().consultor||'').trim()||'Vitor Godoy';}
-  function botao(txt,href,cls){
-    if(!href)return '<div style="padding:14px;border-radius:12px;border:1.5px dashed var(--cb);color:var(--tm);font-size:13px;text-align:center;">'+esc(txt)+' <span style="font-size:11px;">· configure em ⚙️</span></div>';
-    return '<a href="'+esc(href)+'" target="_blank" rel="noopener" style="display:block;padding:14px;border-radius:12px;background:'+(cls==='s'?'transparent':'var(--v)')+';color:'+(cls==='s'?'var(--v)':'#fff')+';border:1.5px solid var(--v);text-decoration:none;font-weight:700;text-align:center;font-size:15px;">'+esc(txt)+'</a>';
+  function iniciais(n){var p=n.trim().split(/\s+/);return ((p[0]||'')[0]||'')+((p.length>1?p[p.length-1][0]:'')||'');}
+
+  function css(){
+    if(document.getElementById('apres-css'))return;
+    var st=document.createElement('style');st.id='apres-css';
+    st.textContent=
+'.ap-stage{position:relative;overflow:hidden;border-radius:22px;color:#EAF6F0;background:radial-gradient(900px 420px at 85% -10%,rgba(45,212,160,.28),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(56,130,246,.20),transparent 60%),linear-gradient(160deg,#06130E,#0A2A20 58%,#08202B);box-shadow:0 20px 60px rgba(0,0,0,.35);min-height:640px;display:flex;flex-direction:column;}'+
+'.ap-stage:fullscreen{border-radius:0;min-height:100vh;}'+
+'.ap-top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 0;gap:10px;}'+
+'.ap-eyebrow{font-size:11px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#2DD4A0;}'+
+'.ap-ic{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#EAF6F0;font-size:16px;cursor:pointer;}'+
+'.ap-prog{height:3px;margin:14px 20px 0;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;}.ap-prog>i{display:block;height:100%;background:linear-gradient(90deg,#2DD4A0,#5EEAD4);transition:width .5s cubic-bezier(.2,.8,.2,1);}'+
+'.ap-body{flex:1;padding:26px 22px 14px;max-width:1040px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;}'+
+'.ap-in>*{opacity:0;animation:apIn .6s cubic-bezier(.2,.8,.2,1) forwards;}'+
+'.ap-in>*:nth-child(1){animation-delay:.02s}.ap-in>*:nth-child(2){animation-delay:.12s}.ap-in>*:nth-child(3){animation-delay:.22s}.ap-in>*:nth-child(4){animation-delay:.32s}.ap-in>*:nth-child(5){animation-delay:.42s}.ap-in>*:nth-child(6){animation-delay:.52s}'+
+'@keyframes apIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}'+
+'.ap-h1{font-size:clamp(30px,6.4vw,58px);font-weight:900;line-height:1.05;letter-spacing:-1.2px;margin:0;}'+
+'.ap-h2{font-size:clamp(26px,5vw,44px);font-weight:900;line-height:1.1;letter-spacing:-.8px;margin:0 0 6px;}'+
+'.ap-sub{font-size:clamp(14px,2.2vw,18px);line-height:1.55;color:rgba(234,246,240,.72);margin:0;}'+
+'.ap-grad{background:linear-gradient(90deg,#2DD4A0,#7DD3FC);-webkit-background-clip:text;background-clip:text;color:transparent;}'+
+'.ap-glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:18px;backdrop-filter:blur(6px);}'+
+'.ap-grid{display:grid;gap:12px;grid-template-columns:1fr;}@media(min-width:720px){.ap-grid.c2{grid-template-columns:1fr 1fr}.ap-grid.c3{grid-template-columns:repeat(3,1fr)}}'+
+'.ap-card{padding:20px;}.ap-card .e{font-size:34px;line-height:1;margin-bottom:10px}.ap-card b{display:block;font-size:17px;margin-bottom:5px}.ap-card span{font-size:13.5px;line-height:1.55;color:rgba(234,246,240,.72)}'+
+'.ap-btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:15px 18px;border-radius:14px;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;font-family:inherit;border:1.5px solid #2DD4A0;color:#06130E;background:linear-gradient(90deg,#2DD4A0,#5EEAD4);}'+
+'.ap-btn.o{background:rgba(255,255,255,.04);color:#EAF6F0;border-color:rgba(255,255,255,.2)}.ap-btn.off{opacity:.55;border-style:dashed;background:transparent;color:rgba(234,246,240,.7)}'+
+'.ap-chip{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:14px;font-weight:700}'+
+'.ap-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2DD4A0,#38BDF8);color:#06130E;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}'+
+'.ap-logo{background:#fff;border-radius:14px;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;min-height:56px}.ap-logo img{max-height:44px;max-width:170px;object-fit:contain}'+
+'.ap-seg{display:flex;gap:8px;flex-wrap:wrap}.ap-seg button{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#EAF6F0;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}.ap-seg button.on{border-color:#2DD4A0;background:rgba(45,212,160,.14)}.ap-seg .ap-logo{min-height:34px;padding:4px 8px;border-radius:9px}.ap-seg .ap-logo img{max-height:24px;max-width:70px}'+
+'.ap-row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.09);align-items:center}.ap-row:first-child{border-top:0}.ap-row small{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(234,246,240,.55)}.ap-row b{font-size:15px;text-align:right;word-break:break-word}'+
+'.ap-copy{margin-left:8px;padding:4px 10px;border-radius:999px;border:1px solid rgba(45,212,160,.5);background:transparent;color:#2DD4A0;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit}'+
+'.ap-badge{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(45,212,160,.14);border:1px solid rgba(45,212,160,.4);color:#7CF0CB;font-size:12.5px;font-weight:800}'+
+'.ap-two{display:grid;gap:16px;grid-template-columns:1fr}@media(min-width:820px){.ap-two{grid-template-columns:1fr 1.15fr;align-items:center}}'+
+'.ap-steps{position:relative;display:grid;gap:12px}.ap-steps:before{content:"";position:absolute;left:21px;top:10px;bottom:10px;width:2px;background:linear-gradient(#2DD4A0,rgba(45,212,160,.1))}'+
+'.ap-step{display:flex;gap:14px;align-items:flex-start;position:relative}.ap-n{flex:0 0 44px;height:44px;border-radius:50%;background:#0A2A20;border:2px solid #2DD4A0;color:#2DD4A0;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;z-index:1}.ap-step .t{padding:10px 14px;flex:1}.ap-step b{display:block;font-size:15.5px}.ap-step span{font-size:13px;color:rgba(234,246,240,.68);line-height:1.5}'+
+'.ap-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 20px 20px}.ap-nav button.p{padding:13px 22px;border-radius:13px;border:none;background:linear-gradient(90deg,#2DD4A0,#5EEAD4);color:#06130E;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit}.ap-nav button.s{padding:13px 20px;border-radius:13px;border:1.5px solid rgba(255,255,255,.2);background:transparent;color:#EAF6F0;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}.ap-nav button:disabled{opacity:.3;cursor:default}'+
+'.ap-dots{display:flex;gap:8px}.ap-dots span{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22);cursor:pointer;transition:all .3s}.ap-dots span.on{width:26px;border-radius:6px;background:#2DD4A0}'+
+'.ap-cfg{margin:12px 20px 0;padding:14px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);display:grid;gap:8px;font-size:12px;color:rgba(234,246,240,.75)}.ap-cfg input{padding:10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:14px;width:100%;box-sizing:border-box}.ap-cfg label{display:grid;gap:4px}';
+    document.head.appendChild(st);
   }
-  function card(t,d,emo){return '<div style="padding:16px;border-radius:14px;background:var(--p);"><div style="font-size:24px;">'+emo+'</div><div style="font-weight:800;font-size:15px;margin:6px 0 4px;">'+t+'</div><div style="font-size:13px;line-height:1.55;color:var(--tm);">'+d+'</div></div>';}
-  function linha(l,v,copiar){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--cb);"><span style="font-size:12px;color:var(--tm);">'+l+'</span><span style="font-weight:700;font-size:14px;text-align:right;word-break:break-word;">'+esc(v||'—')+(copiar&&v?' <button type="button" onclick="apresCopiar(\''+esc(v)+'\')" style="margin-left:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--cb);background:transparent;color:var(--v);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">copiar</button>':'')+'</span></div>';}
+  function btn(txt,href,cls){
+    if(!href)return '<div class="ap-btn off">'+txt+'</div>';
+    return '<a class="ap-btn '+(cls||'')+'" href="'+esc(href)+'" target="_blank" rel="noopener">'+txt+'</a>';
+  }
+  function linha(l,v,copiar){return '<div class="ap-row"><small>'+l+'</small><b>'+esc(v||'—')+(copiar&&v?'<button type="button" class="ap-copy" onclick="apresCopiar(\''+esc(v)+'\')">copiar</button>':'')+'</b></div>';}
+  function card(e,t,d){return '<div class="ap-glass ap-card"><div class="e">'+e+'</div><b>'+t+'</b><span>'+d+'</span></div>';}
+  function passo(n,t,d){return '<div class="ap-step"><div class="ap-n">'+n+'</div><div class="ap-glass t"><b>'+t+'</b>'+(d?'<span>'+d+'</span>':'')+'</div></div>';}
 
   function slide(i){
     var a=admAtual(),h='';
     if(i===0){
-      h+='<div style="text-align:center;padding:10px 0 18px;"><div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--v);font-weight:800;">Digital Consórcio</div><div style="font-size:26px;font-weight:900;line-height:1.2;margin-top:8px;">Sistema de consórcio e financiamento</div><div style="margin-top:8px;font-size:14px;color:var(--tm);">Plano Inteligente · atendimento com '+esc(consultor())+'</div></div>';
-      h+='<div style="padding:4px 0 12px;">'+linha('Empresa',DIGITAL.legal)+linha('CNPJ',DIGITAL.cnpj,true)+'</div>';
-      h+='<div style="display:grid;gap:10px;">'+botao('📸 Nosso Instagram',insta())+botao('🌐 Nosso site',site(),'s')+botao('💬 Falar no WhatsApp',zap(),'s')+'</div>';
+      var ld=logoSrc('_ld');
+      h+='<div class="ap-in">'+
+        (ld?'<div><span class="ap-logo"><img src="'+ld+'" alt="Digital Consórcio"/></span></div>':'<div class="ap-eyebrow">Digital Consórcio</div>')+
+        '<h1 class="ap-h1" style="margin-top:18px;">Seu próximo bem,<br><span class="ap-grad">planejado do jeito inteligente.</span></h1>'+
+        '<p class="ap-sub" style="margin-top:14px;max-width:640px;">Sistema de consórcio e financiamento com atendimento próximo, transparência e a segurança de administradoras autorizadas pelo Banco Central.</p>'+
+        '<div style="margin-top:20px;"><span class="ap-chip"><span class="ap-av">'+esc(iniciais(consultor()).toUpperCase())+'</span>'+esc(consultor())+' · Consultor</span></div>'+
+        '<div class="ap-grid c3" style="margin-top:22px;">'+btn('📸 '+(instaTxt()||'Instagram'),insta(),'o')+btn('🌐 '+(siteTxt()||'Site'),site(),'o')+btn('💬 '+(zapTxt()||'WhatsApp'),zap())+'</div>'+
+        '<div style="margin-top:16px;font-size:12px;color:rgba(234,246,240,.5);">'+DIGITAL.legal+' · CNPJ '+DIGITAL.cnpj+'</div></div>';
     } else if(i===1){
-      h+='<div style="font-size:22px;font-weight:900;margin-bottom:12px;">Como o consórcio funciona</div><div style="display:grid;gap:10px;">';
-      h+=card('Compra planejada, sem juros','O consórcio é um grupo de pessoas que se une para comprar. Em vez de juros, existe uma taxa de administração diluída nas parcelas.','🤝');
-      h+=card('Contemplação','Você pode ser contemplado por sorteio ou por lance, e usa a carta de crédito para comprar o bem.','🎯');
-      h+=card('Regulado pelo Banco Central','O consórcio é regulado pela Lei nº 11.795/2008, e as administradoras são autorizadas e fiscalizadas pelo Banco Central do Brasil.','🏛️');
-      h+=card('Mais segurança no dinheiro','Quem administra o grupo é a administradora autorizada, e a Digital Consórcio atua como representante comercial.','🔒');
-      h+='</div>';
+      h+='<div class="ap-in"><div class="ap-eyebrow">Como funciona</div><h2 class="ap-h2" style="margin-top:8px;">Um grupo que se une <span class="ap-grad">para comprar melhor</span></h2><p class="ap-sub" style="margin-bottom:18px;">Sem juros: em vez disso existe uma taxa de administração, diluída nas parcelas.</p>'+
+        '<div class="ap-grid c2">'+card('🤝','Compra planejada','Várias pessoas contribuem todo mês para o grupo e, a cada assembleia, algumas são contempladas com a carta de crédito.')+card('🎯','Sorteio ou lance','A contemplação acontece por sorteio ou por lance. O lance antecipa a sua carta quando você quer comprar antes.')+card('🏛️','Regulado pelo Banco Central','Lei nº 11.795/2008. As administradoras são autorizadas e fiscalizadas pelo Banco Central do Brasil.')+card('🔒','Quem cuida do grupo','Quem administra é a administradora autorizada. A Digital Consórcio atua como representante comercial e acompanha você.')+'</div></div>';
     } else if(i===2){
-      h+='<div style="font-size:22px;font-weight:900;margin-bottom:10px;">Quem administra o seu consórcio</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">';
-      Object.keys(ADMS).forEach(function(k){var on=ADMS[k].k===a.k;h+='<button type="button" onclick="apresAdm(\''+k+'\')" style="padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid '+(on?'var(--v)':'var(--cb)')+';background:'+(on?'var(--v)':'transparent')+';color:'+(on?'#fff':'var(--t)')+';">'+esc(ADMS[k].nome)+'</button>';});
-      h+='</div><div style="padding:6px 16px 10px;border-radius:14px;background:var(--p);">'+linha('Razão social',a.legal)+linha('CNPJ',a.cnpj,true)+linha('Autorização Bacen',a.bacen)+linha('Endereço',a.end)+linha('Atua com',a.marcas)+'</div>';
-      h+='<div style="display:grid;gap:10px;margin-top:12px;">'+botao('🌐 Site da '+a.nome,a.site)+'<a href="'+BC_URL+'" target="_blank" rel="noopener" onclick="apresCopiar(\''+a.cnpj+'\',true)" style="display:block;padding:14px;border-radius:12px;background:transparent;color:var(--v);border:1.5px solid var(--v);text-decoration:none;font-weight:700;text-align:center;font-size:15px;">🏦 Consultar no Banco Central (já copia o CNPJ)</a></div>';
+      var lg=logoSrc(a.logo);
+      h+='<div class="ap-in"><div class="ap-eyebrow">A administradora</div><h2 class="ap-h2" style="margin:8px 0 14px;">Quem administra o <span class="ap-grad">seu consórcio</span></h2>'+
+        '<div class="ap-seg" style="margin-bottom:16px;">'+Object.keys(ADMS).map(function(k){var l=logoSrc(ADMS[k].logo);return '<button type="button" class="'+(ADMS[k].k===a.k?'on':'')+'" onclick="apresAdm(\''+k+'\')">'+(l?'<span class="ap-logo"><img src="'+l+'" alt=""/></span>':'')+esc(ADMS[k].curto)+'</button>';}).join('')+'</div>'+
+        '<div class="ap-two"><div class="ap-glass" style="padding:22px;text-align:center;"><div>'+(lg?'<span class="ap-logo" style="min-height:76px;padding:14px 24px;"><img src="'+lg+'" style="max-height:60px;max-width:220px;" alt=""/></span>':'<div style="font-size:22px;font-weight:900;">'+esc(a.nome)+'</div>')+'</div><div style="margin-top:16px;"><span class="ap-badge">✓ Autorizada pelo Banco Central do Brasil</span></div><div style="margin-top:12px;font-size:13px;color:rgba(234,246,240,.65);">Atua com '+esc(a.marcas)+'</div></div>'+
+        '<div class="ap-glass" style="padding:8px 20px;">'+linha('Razão social',a.legal)+linha('CNPJ',a.cnpj,true)+linha('Autorização Bacen',a.bacen)+linha('Endereço',a.end)+'</div></div>'+
+        '<div class="ap-grid c2" style="margin-top:14px;">'+btn('🌐 Site da '+esc(a.curto),a.site,'o')+'<a class="ap-btn" href="'+BC_URL+'" target="_blank" rel="noopener" onclick="apresCopiar(\''+a.cnpj+'\')">🏦 Consultar no Banco Central</a></div>'+
+        '<div style="margin-top:8px;font-size:11.5px;color:rgba(234,246,240,.5);text-align:center;">O botão do Banco Central já copia o CNPJ: é só colar na busca.</div></div>';
     } else if(i===3){
-      h+='<div style="font-size:22px;font-weight:900;margin-bottom:4px;">Confira você mesmo</div><div style="font-size:13px;color:var(--tm);margin-bottom:12px;">Não precisa acreditar na nossa palavra: veja a autorização direto no Banco Central.</div>';
-      var passos=[['Copie o CNPJ da administradora','CNPJ '+a.cnpj+' ('+a.nome+')'],['Abra a consulta do Banco Central','Use o botão abaixo, na página "Encontre uma instituição".'],['Cole o CNPJ e pesquise','Confira o nome e a situação da administradora.'],['Compare com o documento que enviamos','O QR Code do PDF abre uma página com os mesmos dados.']];
-      h+='<div style="display:grid;gap:8px;">'+passos.map(function(p,n){return '<div style="display:flex;gap:12px;padding:12px;border-radius:12px;background:var(--p);"><div style="width:30px;height:30px;border-radius:50%;background:var(--v);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(n+1)+'</div><div><div style="font-weight:800;font-size:14px;">'+p[0]+'</div><div style="font-size:12.5px;color:var(--tm);margin-top:2px;">'+p[1]+'</div></div></div>';}).join('')+'</div>';
-      h+='<div style="display:grid;gap:10px;margin-top:12px;"><button type="button" onclick="apresCopiar(\''+a.cnpj+'\')" style="padding:14px;border-radius:12px;border:1.5px solid var(--v);background:transparent;color:var(--v);font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;">📋 Copiar CNPJ '+esc(a.cnpj)+'</button><a href="'+BC_URL+'" target="_blank" rel="noopener" style="display:block;padding:14px;border-radius:12px;background:var(--v);color:#fff;text-decoration:none;font-weight:700;text-align:center;font-size:15px;">🏦 Abrir consulta no Banco Central</a></div>';
+      h+='<div class="ap-in"><div class="ap-eyebrow">Transparência</div><h2 class="ap-h2" style="margin:8px 0 6px;">Não acredite só na nossa palavra. <span class="ap-grad">Confira você mesmo.</span></h2><p class="ap-sub" style="margin-bottom:18px;">Em um minuto você confirma a autorização da administradora direto no Banco Central.</p>'+
+        '<div class="ap-steps">'+passo(1,'Copie o CNPJ da administradora','CNPJ '+a.cnpj+' · '+esc(a.nome))+passo(2,'Abra a consulta do Banco Central','Página "Encontre uma instituição", no site oficial bcb.gov.br.')+passo(3,'Cole o CNPJ e pesquise','Confira o nome e a situação da administradora.')+passo(4,'Compare com o nosso documento','O QR Code do PDF abre uma página com os mesmos dados.')+'</div>'+
+        '<div class="ap-grid c2" style="margin-top:18px;"><button type="button" class="ap-btn o" onclick="apresCopiar(\''+a.cnpj+'\')">📋 Copiar CNPJ '+esc(a.cnpj)+'</button><a class="ap-btn" href="'+BC_URL+'" target="_blank" rel="noopener">🏦 Abrir consulta no Banco Central</a></div></div>';
     } else {
-      h+='<div style="font-size:22px;font-weight:900;margin-bottom:12px;">Próximos passos</div><div style="display:grid;gap:8px;">';
-      ['Análise do seu perfil e do melhor plano','Preenchimento da ficha cadastral','Análise de lance e aprovação','Assinatura do contrato','Pagamento da 1ª parcela e início do plano'].forEach(function(t,n){h+='<div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--p);"><div style="width:30px;height:30px;border-radius:50%;background:var(--v);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(n+1)+'</div><div style="font-weight:700;font-size:14px;">'+t+'</div></div>';});
-      h+='</div><div style="text-align:center;margin:16px 0 10px;font-size:14px;">Qualquer dúvida, fale direto com <b>'+esc(consultor())+'</b>.</div><div style="display:grid;gap:10px;">'+botao('💬 Chamar no WhatsApp',zap())+botao('📸 Instagram',insta(),'s')+'</div>';
+      h+='<div class="ap-in"><div class="ap-eyebrow">Próximos passos</div><h2 class="ap-h2" style="margin:8px 0 16px;">Do primeiro contato <span class="ap-grad">até o seu plano ativo</span></h2>'+
+        '<div class="ap-steps">'+passo(1,'Análise do seu perfil','Entendemos o seu objetivo e o melhor plano.')+passo(2,'Ficha cadastral','Dados enviados com segurança para análise.')+passo(3,'Análise de lance e aprovação','Você recebe a análise e confirma as condições.')+passo(4,'Assinatura do contrato','Tudo formalizado com a administradora.')+passo(5,'1ª parcela e início do plano','Pronto: seu plano está ativo.')+'</div>'+
+        '<div style="margin:20px 0 12px;font-size:15px;">Qualquer dúvida, fale direto com <b>'+esc(consultor())+'</b>.</div>'+
+        '<div class="ap-grid c2">'+btn('💬 Chamar no WhatsApp',zap())+btn('📸 '+(instaTxt()||'Instagram'),insta(),'o')+'</div></div>';
     }
     return h;
   }
+  function cfgPainel(){
+    var p=pessoal(),d=S.padrao||{},h='<div class="ap-cfg"><b style="color:#fff;font-size:13px;">Seus dados na apresentação</b><div>Já vêm preenchidos com o padrão do time. Se quiser, altere só para você.</div>';
+    [['consultor','Seu nome'],['insta','Instagram (@usuario ou link)'],['site','Site (link)'],['whats','WhatsApp com DDD']].forEach(function(f){h+='<label>'+f[1]+'<input type="text" id="apc-'+f[0]+'" value="'+esc(p[f[0]]||'')+'" placeholder="'+esc(d[f[0]]||'')+'"/></label>';});
+    h+='<div style="margin-top:4px;color:#fff;font-weight:700;">Administradoras</div>';
+    Object.keys(ADMS).forEach(function(k){var pa=(p.adm||{})[k]||{},da=(d.adm||{})[k]||{};h+='<div style="display:grid;gap:5px;padding:9px;border:1px solid rgba(255,255,255,.1);border-radius:10px;"><b style="color:#fff">'+esc(ADMS[k].nome)+'</b><input type="text" id="apc-adm-'+k+'" value="'+esc(pa.site||'')+'" placeholder="Site: '+esc(da.site||ADMS[k].site||'https://')+'"/><input type="text" id="apc-bacen-'+k+'" value="'+esc(pa.bacen||'')+'" placeholder="Autorização Bacen: '+esc(da.bacen||ADMS[k].bacen||'número')+'"/><input type="text" id="apc-end-'+k+'" value="'+esc(pa.end||'')+'" placeholder="Endereço: '+esc(da.end||ADMS[k].end||'')+'"/></div>';});
+    h+='<button type="button" class="ap-btn" onclick="apresCfgSalvar()">💾 Salvar para mim</button>';
+    if(typeof _isGestorDoTime==='function'&&typeof _currentUID!=='undefined'&&_isGestorDoTime(_currentUID))h+='<button type="button" class="ap-btn o" onclick="apresCfgPadrao()">👥 Salvar como padrão de todos</button><div style="font-size:11px;">Gestor: define os dados que aparecem para quem ainda não personalizou.</div>';
+    return h+'</div>';
+  }
   window.apresRender=function(){
     var host=document.getElementById('apres-root');if(!host)return;
-    var c=cfg(),h='';
-    h+='<div class="fc" style="padding:0 0 16px;overflow:hidden;">';
-    h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--cb);gap:8px;"><div style="font-size:12px;font-weight:800;color:var(--v);text-transform:uppercase;letter-spacing:1px;">'+(S.i+1)+' / '+TITULOS.length+' · '+TITULOS[S.i]+'</div><div style="display:flex;gap:6px;"><button type="button" onclick="apresTela()" title="Tela cheia" style="padding:6px 10px;border-radius:8px;border:1px solid var(--cb);background:transparent;color:var(--t);cursor:pointer;">⛶</button><button type="button" onclick="apresCfgToggle()" title="Configurar" style="padding:6px 10px;border-radius:8px;border:1px solid var(--cb);background:transparent;color:var(--t);cursor:pointer;">⚙️</button></div></div>';
-    if(S.cfgOpen){
-      h+='<div style="padding:12px 16px;background:var(--p);display:grid;gap:8px;font-size:12px;">';
-      [['consultor','Seu nome (aparece na apresentação)'],['insta','Instagram (@usuario ou link)'],['site','Site (link)'],['whats','WhatsApp com DDD']].forEach(function(f){h+='<label style="display:grid;gap:3px;color:var(--tm);">'+f[1]+'<input type="text" id="apc-'+f[0]+'" value="'+esc(c[f[0]]||'')+'" style="padding:9px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);font-size:14px;"/></label>';});
-      h+='<div style="color:var(--tm);">Dados das administradoras (preencha o que faltar):</div>';
-      Object.keys(ADMS).forEach(function(k){var cs=(c.adm||{})[k]||{};var ip='padding:9px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);font-size:14px;';
-        h+='<div style="display:grid;gap:4px;padding:8px;border:1px solid var(--cb);border-radius:10px;"><b>'+esc(ADMS[k].nome)+'</b><input type="text" id="apc-adm-'+k+'" value="'+esc(cs.site||'')+'" placeholder="Site: '+esc(ADMS[k].site||'https://')+'" style="'+ip+'"/><input type="text" id="apc-bacen-'+k+'" value="'+esc(cs.bacen||'')+'" placeholder="Autorização Bacen: '+esc(ADMS[k].bacen||'número')+'" style="'+ip+'"/><input type="text" id="apc-end-'+k+'" value="'+esc(cs.end||'')+'" placeholder="Endereço" style="'+ip+'"/></div>';});
-      h+='<button type="button" onclick="apresCfgSalvar()" style="padding:11px;border-radius:9px;border:none;background:var(--v);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;">💾 Salvar</button></div>';
-    }
-    h+='<div style="padding:16px;" id="apres-slide">'+slide(S.i)+'</div>';
-    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;"><button type="button" onclick="apresIr(-1)" '+(S.i===0?'disabled':'')+' style="padding:12px 18px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;opacity:'+(S.i===0?0.4:1)+';">← Anterior</button><div style="display:flex;gap:6px;">'+TITULOS.map(function(t,n){return '<span onclick="apresIr(0,'+n+')" title="'+esc(t)+'" style="width:9px;height:9px;border-radius:50%;cursor:pointer;background:'+(n===S.i?'var(--v)':'var(--cb)')+';"></span>';}).join('')+'</div><button type="button" onclick="apresIr(1)" '+(S.i===TITULOS.length-1?'disabled':'')+' style="padding:12px 18px;border-radius:10px;border:none;background:var(--v);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;opacity:'+(S.i===TITULOS.length-1?0.4:1)+';">Próximo →</button></div></div>';
+    css();carregarPadrao();
+    var n=TITULOS.length,h='<div class="ap-stage" id="ap-stage">';
+    h+='<div class="ap-top"><div class="ap-eyebrow">'+(S.i+1)+' / '+n+' · '+TITULOS[S.i]+'</div><div style="display:flex;gap:8px;"><button type="button" class="ap-ic" onclick="apresTela()" title="Tela cheia">⛶</button><button type="button" class="ap-ic" onclick="apresCfgToggle()" title="Configurar">⚙️</button></div></div>';
+    h+='<div class="ap-prog"><i style="width:'+Math.round((S.i+1)/n*100)+'%"></i></div>';
+    if(S.cfgOpen)h+=cfgPainel();
+    h+='<div class="ap-body" id="apres-slide">'+slide(S.i)+'</div>';
+    h+='<div class="ap-nav"><button type="button" class="s" onclick="apresIr(-1)" '+(S.i===0?'disabled':'')+'>← Anterior</button><div class="ap-dots">'+TITULOS.map(function(t,k){return '<span class="'+(k===S.i?'on':'')+'" title="'+esc(t)+'" onclick="apresIr(0,'+k+')"></span>';}).join('')+'</div><button type="button" class="p" onclick="apresIr(1)" '+(S.i===n-1?'disabled':'')+'>Próximo →</button></div></div>';
     host.innerHTML=h;
   };
-  window.apresIr=function(d,n){S.i=n!==undefined?n:Math.max(0,Math.min(TITULOS.length-1,S.i+d));apresRender();};
+  window.apresIr=function(d,k){S.i=k!==undefined?k:Math.max(0,Math.min(TITULOS.length-1,S.i+d));apresRender();};
   window.apresAdm=function(k){S.adm=k;apresRender();};
   window.apresCfgToggle=function(){S.cfgOpen=!S.cfgOpen;apresRender();};
-  window.apresCfgSalvar=function(){
-    var c=cfg();['consultor','insta','site','whats'].forEach(function(f){c[f]=(document.getElementById('apc-'+f)||{}).value||'';});
-    c.adm=c.adm||{};Object.keys(ADMS).forEach(function(k){c.adm[k]=c.adm[k]||{};c.adm[k].site=(document.getElementById('apc-adm-'+k)||{}).value||'';c.adm[k].bacen=(document.getElementById('apc-bacen-'+k)||{}).value||'';c.adm[k].end=(document.getElementById('apc-end-'+k)||{}).value||'';});
-    salvarCfg();S.cfgOpen=false;apresRender();if(typeof toast==='function')toast('✅ Configuração salva');
+  function lerForm(){
+    var o={adm:{}};['consultor','insta','site','whats'].forEach(function(f){o[f]=(document.getElementById('apc-'+f)||{}).value||'';});
+    Object.keys(ADMS).forEach(function(k){o.adm[k]={site:(document.getElementById('apc-adm-'+k)||{}).value||'',bacen:(document.getElementById('apc-bacen-'+k)||{}).value||'',end:(document.getElementById('apc-end-'+k)||{}).value||''};});
+    return o;
+  }
+  window.apresCfgSalvar=function(){S.pessoal=lerForm();salvarPessoal();S.cfgOpen=false;apresRender();if(typeof toast==='function')toast('✅ Salvo para você');};
+  window.apresCfgPadrao=function(){
+    // o que estiver no formulário (ou, se vazio, o que já vale) vira padrão de todos
+    var f=lerForm(),e=cfg(),o={adm:{}};
+    ['consultor','insta','site','whats'].forEach(function(k){o[k]=(f[k]&&f[k].trim())?f[k]:e[k];});
+    Object.keys(ADMS).forEach(function(k){o.adm[k]={};['site','bacen','end'].forEach(function(x){o.adm[k][x]=(f.adm[k][x]&&f.adm[k][x].trim())?f.adm[k][x]:e.adm[k][x];});});
+    db.collection('config').doc('apres_padrao').set(o).then(function(){S.padrao=o;S.pessoal={};salvarPessoal();S.cfgOpen=false;apresRender();if(typeof toast==='function')toast('✅ Padrão salvo para todos');}).catch(function(err){if(typeof toast==='function')toast('Erro ao salvar padrão: '+err.message,'#c0392b');});
   };
-  window.apresCopiar=function(t,silencioso){
+  window.apresCopiar=function(t){
     try{navigator.clipboard.writeText(t);}catch(e){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e2){}document.body.removeChild(x);}
     if(typeof toast==='function')toast('📋 CNPJ copiado: '+t);
   };
-  window.apresTela=function(){var el=document.getElementById('apres-root');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}catch(e){}};
+  window.apresTela=function(){var el=document.getElementById('ap-stage');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen();}catch(e){}};
   document.addEventListener('keydown',function(e){
     var t=document.getElementById('tab-apresentacao');if(!t||t.style.display==='none')return;
     if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;
-    if(e.key==='ArrowRight')apresIr(1);else if(e.key==='ArrowLeft')apresIr(-1);
+    if(e.key==='ArrowRight'||e.key==='PageDown')apresIr(1);else if(e.key==='ArrowLeft'||e.key==='PageUp')apresIr(-1);
   });
-  // configuração salva na conta (acompanha o usuário em outros aparelhos)
-  var _ls=localStorage.getItem('rsd_apres_cfg');
+  var _tx=null;
+  document.addEventListener('touchstart',function(e){var s=document.getElementById('ap-stage');if(s&&s.contains(e.target))_tx=e.touches[0].clientX;else _tx=null;},{passive:true});
+  document.addEventListener('touchend',function(e){if(_tx===null)return;var dx=e.changedTouches[0].clientX-_tx;_tx=null;if(Math.abs(dx)>70)apresIr(dx<0?1:-1);},{passive:true});
 })();
 </script>
 </body>

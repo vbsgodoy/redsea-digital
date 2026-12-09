@@ -64,7 +64,7 @@ button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none
     <h2>⚠️ Por que o sinal é pago para a Digital?</h2>
     <p>O sinal é a <b>1ª parcela</b> do seu processo e deve ser pago <b>somente para a Digital Consórcio LTDA</b>.</p>
     <ul>
-      <li>Se o valor for enviado diretamente à Âncora, ela interpreta como <b>pagamento integral</b> e isso gera uma <b>carta de crédito menor</b> do que a prevista.</li>
+      <li>Se o valor for enviado diretamente <span id="adm-a">à administradora</span>, ela interpreta como <b>pagamento integral</b> e isso gera uma <b>carta de crédito menor</b> do que a prevista.</li>
       <li>Pagando para a Digital, o sinal fica identificado como 1ª parcela e a 2ª parcela segue o agendamento combinado com você.</li>
     </ul>
   </div>
@@ -95,6 +95,8 @@ button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none
   function g(k){return (p.get(k)||'').trim();}
   function $(id){return document.getElementById(id);}
   var n=g('n'),v=g('v'),d2=g('d2'),v2=g('v2'),c=g('c'),w=g('w').replace(/\D/g,'');
+  var ADM={recon:'à Recon',embracon:'à Embracon',ancora:'à Âncora'};
+  if(ADM[g('a')])$('adm-a').textContent=ADM[g('a')];
   if(n)$('titulo').textContent='Olá, '+n+'! Pagamento do sinal';
   if(v)$('valor').textContent='R$ '+v; else $('c-valor').classList.add('hide');
   if(d2||v2){

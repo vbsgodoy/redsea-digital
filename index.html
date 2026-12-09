@@ -6581,6 +6581,7 @@ function _sinalLink(){
   [['n','sinal_nome'],['v','sinal_valor'],['d2','sinal_data2'],['v2','sinal_valor2'],['c','sinal_cons'],['w','sinal_wcons']].forEach(function(x){
     var t=val(x[1]);if(t)p.set(x[0],t);
   });
+  try{p.set('a',_LN().adm);}catch(e){}
   var u=new URL('sinal.html',location.href);
   u.search='';u.hash=p.toString();
   return u.href;
@@ -7772,7 +7773,7 @@ function _MARCAS0(m){return m==='kw'||m==='bmw'||m==='vw'||m==='gen';}
 var _MARCAS={kw:'Kawasaki',bmw:'BMW',vw:'Volkswagen',gen:'Plano Inteligente'};
 var _ADMS={recon:'Recon',ancora:'Âncora',embracon:'Embracon'};
 function _LN(){
-  var m=_linha.marca,a=_linha.adm,o={};
+  var m=_linha.marca,a=m==='bmw'?'recon':m==='vw'?'embracon':_linha.adm,o={};
   o.marca=m;o.adm=a;o.marcaNome=_MARCAS[m];o.admCurto=_ADMS[a];
   o.admNome=a==='embracon'?'Embracon Administradora':a==='recon'?'Consórcio Nacional Recon':'Âncora Administradora';
   o.admLegal=a==='embracon'?'Embracon Administradora de Consórcio LTDA':a==='recon'?'Consórcio Nacional Recon S.A.':'Âncora Administradora de Consórcios S.A.';

@@ -10431,5 +10431,51 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
 })();
 </script>
 
+<script>
+// ===== ALARME COM O APP FECHADO (push via Firebase Cloud Messaging + robô na Cloudflare) =====
+(function(){
+  var PUSH_VAPID='';   // chave pública "Web Push certificate" do Firebase (Configurações do projeto → Cloud Messaging)
+  function carregarMsg(cb){
+    if(window.firebase&&firebase.messaging){cb();return;}
+    var s=document.createElement('script');s.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';
+    s.onload=cb;s.onerror=function(){toast('❌ Não consegui carregar o serviço de notificações','#c0392b');};document.head.appendChild(s);
+  }
+  function ativo(){return !!localStorage.getItem('rsd_push_tok');}
+  window.agPushAtivar=function(){
+    if(!PUSH_VAPID){toast('⚠️ O alarme com o app fechado ainda está sendo configurado pelo administrador.','#c0392b');return;}
+    if(!window.Notification||!('serviceWorker' in navigator)||!('PushManager' in window)){toast('⚠️ Este navegador não suporta notificações com o app fechado. No iPhone, adicione o Red Sea à tela de início.','#c0392b');return;}
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){toast('🔕 Permissão negada. Libere as notificações no cadeado do navegador.','#c0392b');_agRenderAvisoPermissao();return;}
+      navigator.serviceWorker.ready.then(function(reg){
+        carregarMsg(function(){
+          firebase.messaging().getToken({vapidKey:PUSH_VAPID,serviceWorkerRegistration:reg}).then(function(tok){
+            if(!tok){toast('❌ Não foi possível ativar neste aparelho','#c0392b');return;}
+            localStorage.setItem('rsd_push_tok',tok);
+            if(_currentUID)db.collection('usuarios').doc(_currentUID).set({pushOn:true,pushTokens:firebase.firestore.FieldValue.arrayUnion(tok),pushTz:(Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo'),pushAtualizadoEm:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+              .then(function(){toast('📲 Pronto! Você será avisado mesmo com o Red Sea fechado.');_agRenderAvisoPermissao();}).catch(function(e){toast('❌ '+e.message,'#c0392b');});
+          }).catch(function(e){toast('❌ Erro ao ativar: '+e.message,'#c0392b');});
+        });
+      });
+    });
+  };
+  window.agPushDesativar=function(){
+    var tok=localStorage.getItem('rsd_push_tok');localStorage.removeItem('rsd_push_tok');
+    if(tok&&_currentUID)db.collection('usuarios').doc(_currentUID).set({pushTokens:firebase.firestore.FieldValue.arrayRemove(tok)},{merge:true}).catch(function(){});
+    try{carregarMsg(function(){firebase.messaging().deleteToken().catch(function(){});});}catch(e){}
+    toast('Alarme com o app fechado desativado neste aparelho');_agRenderAvisoPermissao();
+  };
+  var orig=window._agRenderAvisoPermissao;
+  window._agRenderAvisoPermissao=function(){
+    orig();
+    var host=document.querySelector('#ag-aviso-permissao .fc');if(!host)return;
+    var bt='padding:6px 12px;border-radius:8px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;';
+    var b=document.createElement('button');
+    if(ativo()){b.style.cssText=bt+'border-color:#16a34a;color:#16a34a;';b.textContent='📲 Alarme com app fechado: ativo (desativar)';b.onclick=agPushDesativar;}
+    else{b.className='btn be';b.style.cssText='padding:6px 14px;font-size:12px;';b.textContent='📲 Ativar alarme com o app fechado';b.onclick=agPushAtivar;}
+    host.insertBefore(b,host.querySelector('div[style*="flex-basis"]'));
+  };
+})();
+</script>
+
 </body>
 </html>

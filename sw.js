@@ -55,3 +55,30 @@ self.addEventListener('notificationclick', function(event) {
     })
   );
 });
+
+// push recebido com o Red Sea fechado (ou em segundo plano): mostra a notificação do alarme.
+// Se o Red Sea estiver aberto e visível, o próprio app já toca o alarme na tela, então não duplica.
+self.addEventListener('push', function(event) {
+  var d = {};
+  try {
+    var j = event.data ? event.data.json() : {};
+    d = j.data || j.notification || j;
+  } catch (e) {}
+  var title = d.title || 'Red Sea Digital';
+  var opts = {
+    body: d.body || '',
+    tag: d.tag || 'redsea',
+    renotify: true,
+    requireInteraction: d.kind !== 'antes',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    vibrate: [200, 100, 200, 100, 200]
+  };
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list) {
+      var visivel = list.some(function(c) { return c.visibilityState === 'visible'; });
+      if (visivel) return;
+      return self.registration.showNotification(title, opts);
+    })
+  );
+});

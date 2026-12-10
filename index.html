@@ -10347,15 +10347,26 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   function meuUID(){return (typeof _currentUID!=='undefined'&&_currentUID)||'';}
   function hojeISO(){return _parcISO(new Date());}
   function colecao(){return db.collection('parciais');}   // mesma coleção das parciais (já liberada para a equipe); filtrada por timeId próprio
-  function chaveTime(){return 'agenda_'+_timeAtual;}
+  function chaveTime(){return 'agenda_all';}   // vale para a empresa toda (analista pode ser de outro time)
   function carregarMembros(cb){
     if(st.membros&&st.tempo===_timeAtual){cb(st.membros);return;}
-    db.collection('config').doc('roster_'+_timeAtual).get().then(function(d){
-      var m=(d.exists&&d.data().membros)||[];if(!m.length&&typeof _parcMembros!=='undefined')m=_parcMembros;
-      st.membros=m.map(function(x){return {uid:x.uid,nome:x.nome};});st.tempo=_timeAtual;cb(st.membros);
-    }).catch(function(){st.membros=[];cb([]);});
+    // lista = todos os perfis do sistema (inclui gestores/analistas que não aparecem no roster de parciais) + roster do time
+    Promise.all([
+      db.collection('config').doc('roster_'+_timeAtual).get().catch(function(){return null;}),
+      db.collection('perfis_publicos').get().catch(function(){return null;})
+    ]).then(function(r){
+      var mapa={};
+      var ros=(r[0]&&r[0].exists&&r[0].data().membros)||[];
+      ros.forEach(function(x){mapa[x.uid]={uid:x.uid,nome:x.nome,time:_timeAtual};});
+      if(r[1])r[1].forEach(function(doc){var d=doc.data();if(d.bloqueado===true)return;var nome=d.nome||d.nomeCadastro;if(!nome)return;mapa[doc.id]={uid:doc.id,nome:nome,time:d.timeId||'camaleoes'};});
+      if(!mapa[meuUID()]&&typeof _fbNomeAtual==='function')mapa[meuUID()]={uid:meuUID(),nome:_fbNomeAtual(),time:_timeAtual};
+      var L=Object.keys(mapa).map(function(k){return mapa[k];});
+      var vistos={};L=L.filter(function(m){var k=m.nome.trim().toLowerCase();if(vistos[k])return false;vistos[k]=1;return true;});
+      L.sort(function(a,b){var ta=a.time===_timeAtual?0:1,tb=b.time===_timeAtual?0:1;return ta-tb||a.nome.localeCompare(b.nome);});
+      st.membros=L;st.tempo=_timeAtual;cb(L);
+    });
   }
-  function opts(sel){return '<option value="">— digitar nome manualmente —</option>'+st.membros.map(function(m){return '<option value="'+esc(m.uid)+'"'+(m.uid===sel?' selected':'')+'>'+esc(m.nome)+(m.uid===meuUID()?' (eu)':'')+'</option>';}).join('');}
+  function opts(sel){return '<option value="">— digitar nome manualmente —</option>'+st.membros.map(function(m){return '<option value="'+esc(m.uid)+'"'+(m.uid===sel?' selected':'')+'>'+esc(m.nome)+(m.uid===meuUID()?' (eu)':'')+(m.time!==_timeAtual&&typeof TIMES_CONFIG!=='undefined'&&TIMES_CONFIG[m.time]?' · '+esc(TIMES_CONFIG[m.time].nome):'')+'</option>';}).join('');}
   function montar(){
     var grid=document.querySelector('#agd-sub-conf .fg');if(!grid||document.getElementById('agd-equipe'))return;
     var box=document.createElement('div');box.id='agd-equipe';box.style.cssText='padding:4px 20px 18px;';
@@ -10402,7 +10413,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   // ---------- recebimento: puxa os agendamentos em que eu participo ----------
   function importar(){
     var uid=meuUID();if(!uid||!_timeAtual)return;
-    colecao().where('timeId','==',chaveTime()).get().then(function(snap){
+    Promise.all([colecao().where('timeId','==',chaveTime()).get(),colecao().where('timeId','==','agenda_'+_timeAtual).get().catch(function(){return null;})]).then(function(rs){
+      var snap={forEach:function(fn){rs.forEach(function(q){if(q)q.forEach(fn);});}};
       var arr=_agGet(),vk='rsd_ag_vistos_'+uid,vistos=JSON.parse(localStorage.getItem(vk)||'[]'),mudou=false,hoje=hojeISO();
       snap.forEach(function(doc){
         var d=doc.data(),did=doc.id;if(!d.para||d.para.indexOf(uid)<0||!d.date)return;

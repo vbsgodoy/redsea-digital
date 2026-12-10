@@ -10071,7 +10071,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     if(d.meta&&d.modo==='times'){var soma=P.reduce(function(s,x){return s+x.total;},0);h+='<div style="margin-top:8px;font-size:12px;">Meta conjunta: <b>'+fmt(soma)+'</b> de '+fmt(num(d.meta))+' ('+Math.round(Math.min(1,soma/num(d.meta))*100)+'%)</div>';}
     if(d.status==='encerrado'&&d.vencedor)h+='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--p);font-size:13px;">🏁 Vencedor: <b>'+esc(d.vencedor.nome)+'</b> com '+fmt(d.vencedor.total)+'.'+(d.premio?' Prêmio: '+esc(d.premio)+'.':'')+'</div>';
     else if(lider&&e==='ativo')h+='<div style="margin-top:10px;font-size:12px;color:var(--tm);">Na frente agora: <b style="color:var(--t);">'+esc(lider.nome)+'</b> com '+FV(lider.total)+'.</div>';
-    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button onclick="dzZap(\''+d.id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#25D366;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">📲 Mandar placar no WhatsApp</button>';
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button onclick="dzPrint(\''+d.id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;font-family:inherit;">🖼️ Gerar print do placar</button><button onclick="dzZap(\''+d.id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#25D366;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">📲 Mandar placar no WhatsApp</button>';
     if(gestor()){
       h+='<button onclick="dzEditar(\''+d.id+'\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">✏️ Editar</button>';
       h+=d.status==='encerrado'?'<button onclick="dzStatus(\''+d.id+'\',\'ativo\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">↩️ Reabrir</button>':'<button onclick="dzStatus(\''+d.id+'\',\'encerrado\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">🏁 Encerrar e declarar vencedor</button>';
@@ -10169,6 +10169,54 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       if(fim.length)h+='<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--tm);text-transform:uppercase;letter-spacing:1px;padding:6px 2px;">Finalizados ('+fim.length+')</summary>'+fim.map(cardHTML).join('')+'</details>';
       host.innerHTML=h;
     }
+  };
+  window.dzPrint=function(id){
+    var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;
+    var P=placar(d),W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+    var din=(d.metrica==='vendas'||d.metrica==='manual')&&num(d.meta)>=1000;
+    var FV=function(n){var t=(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});return din?'R$ '+t:t;};
+    var F='-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+    var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#06222b');g.addColorStop(1,'#0b5d4b');x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.globalAlpha=.07;for(var i=0;i<9;i++){x.beginPath();x.arc(1000-i*40,60+i*30,180+i*40,0,7);x.lineWidth=2;x.strokeStyle='#fff';x.stroke();}x.globalAlpha=1;
+    function txt(t,px,py,size,w,col,al){x.font=w+' '+size+'px '+F;x.fillStyle=col;x.textAlign=al||'left';x.fillText(t,px,py);}
+    function fit(t,max,size,w){x.font=w+' '+size+'px '+F;while(x.measureText(t).width>max&&t.length>3)t=t.slice(0,-2);return t;}
+    function rr(px,py,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(px,py,w,h,r);else x.rect(px,py,w,h);x.fill();}
+    function wrap(t,px,py,max,size,w,col,lh,al){x.font=w+' '+size+'px '+F;x.fillStyle=col;x.textAlign=al;var ws=String(t).split(' '),l='',n=0;ws.forEach(function(p){var tt=l?l+' '+p:p;if(x.measureText(tt).width>max&&l){x.fillText(l,px,py+n*lh);n++;l=p;}else l=tt;});x.fillText(l,px,py+n*lh);return n+1;}
+    var tit=String(d.titulo||'Desafio').replace(/^[^\wÀ-ÿ"]+/,'');
+    txt('DESAFIO DOS CAMALEÕES',W/2,86,30,'800','#5eead4','center');
+    var nl=wrap(tit.toUpperCase(),W/2,150,940,56,'900','#ffffff',64,'center');
+    var y=150+(nl-1)*64+44;
+    txt(br(d.inicio)+' a '+br(d.fim)+(d.meta?'  ·  META '+FV(num(d.meta)):''),W/2,y,28,'600','#a7f3d0','center');y+=26;
+    var top=P.slice(0,3),ord=[1,0,2],alt={0:390,1:300,2:235},cor={0:'#facc15',1:'#cbd5e1',2:'#f59e0b'},emo=['🥇','🥈','🥉'];
+    var bx=[150,420,690],bw=240,base=y+520;
+    if(top.length){
+      ord.forEach(function(k,pi){var p=top[k];if(!p)return;var h=alt[k],xx=bx[pi],yy=base-h;
+        var gr=x.createLinearGradient(0,yy,0,base);gr.addColorStop(0,cor[k]);gr.addColorStop(1,'rgba(255,255,255,.12)');
+        x.fillStyle=gr;x.beginPath();if(x.roundRect)x.roundRect(xx,yy,bw,h,[18,18,0,0]);else x.rect(xx,yy,bw,h);x.fill();
+        txt(emo[k],xx+bw/2,yy+70,64,'400','#000','center');
+        txt(String(k+1),xx+bw/2,yy+h-24,64,'900','rgba(6,34,43,.55)','center');
+        txt(fit(String(p.nome||'').split(' ')[0],bw+20,34,'800'),xx+bw/2,yy-70,34,'800','#fff','center');
+        txt(FV(p.total),xx+bw/2,yy-22,38,'900',cor[k],'center');
+      });
+      x.fillStyle='rgba(255,255,255,.25)';x.fillRect(110,base,W-220,6);
+    }
+    y=base+70;
+    P.slice(3,8).forEach(function(p,i){var yy=y+i*74;x.fillStyle='rgba(255,255,255,.09)';rr(110,yy-46,W-220,62,14);
+      txt(p.pos+'º',140,yy-4,30,'800','#5eead4','left');txt(fit(p.nome,520,30,'700'),210,yy-4,30,'700','#fff','left');txt(FV(p.total),W-140,yy-4,30,'800','#fff','right');});
+    var lider=P.length&&P[0].total>0?P[0]:null;
+    if(d.premio)txt('🎁 '+d.premio,W/2,H-122,34,'800','#fde68a','center');
+    if(d.meta&&lider){var f=num(d.meta)-lider.total;txt(f>0?'Líder está a '+FV(f)+' da meta':'🎉 Meta batida!',W/2,H-76,28,'600','#a7f3d0','center');}
+    txt('Red Sea · Digital Consórcio',W/2,H-30,24,'600','rgba(255,255,255,.55)','center');
+    var url=c.toDataURL('image/png');
+    var m=document.getElementById('dz-print-modal');if(m)m.remove();
+    m=document.createElement('div');m.id='dz-print-modal';m.style.cssText='position:fixed;inset:0;background:rgba(2,12,16,.92);z-index:99999;overflow:auto;padding:16px;text-align:center;';
+    m.innerHTML='<div style="max-width:520px;margin:0 auto;"><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;"><button id="dzp-baixar" style="padding:11px 16px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">⬇️ Baixar</button><button id="dzp-copiar" style="padding:11px 16px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">📋 Copiar imagem</button><button id="dzp-enviar" style="padding:11px 16px;border:none;border-radius:10px;background:#25D366;color:#fff;font-weight:800;cursor:pointer;">📲 Compartilhar</button><button id="dzp-fechar" style="padding:11px 16px;border:1px solid #64748b;border-radius:10px;background:transparent;color:#fff;font-weight:700;cursor:pointer;">Fechar</button></div><img src="'+url+'" style="width:100%;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);"/><div style="color:#94a3b8;font-size:12px;margin-top:10px;">No celular, segure a imagem para salvar ou use Compartilhar. Depois é só mandar no grupo.</div></div>';
+    document.body.appendChild(m);
+    function blob(cb){c.toBlob(cb,'image/png');}
+    document.getElementById('dzp-fechar').onclick=function(){m.remove();};
+    document.getElementById('dzp-baixar').onclick=function(){var a=document.createElement('a');a.href=url;a.download='placar-desafio.png';a.click();};
+    document.getElementById('dzp-copiar').onclick=function(){blob(function(b){try{navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){toast('Imagem copiada! Cole no grupo.');},function(){toast('Não consegui copiar. Use Baixar.','#c0392b');});}catch(e){toast('Seu navegador não copia imagem. Use Baixar.','#c0392b');}});};
+    document.getElementById('dzp-enviar').onclick=function(){blob(function(b){var f=new File([b],'placar-desafio.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Placar do desafio'}).catch(function(){});else toast('Compartilhar não funciona aqui. Use Baixar ou Copiar.','#c0392b');});};
   };
   window.dzAtualizar=function(){st.ok=false;desafiosRender();};
 })();

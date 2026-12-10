@@ -171,7 +171,7 @@ export async function rodar(env, agoraMs) {
   const usuarios = await consulta(base, tokenG, {
     from: [{ collectionId: 'usuarios' }],
     where: { fieldFilter: { field: { fieldPath: 'pushOn' }, op: 'EQUAL', value: { booleanValue: true } } },
-    select: { fields: ['agenda', 'pushTokens', 'pushTz'].map(f => ({ fieldPath: f })) },
+    select: { fields: ['agenda', 'pushTokens', 'pushTz', 'agendaRecebida'].map(f => ({ fieldPath: f })) },
   });
   const porUid = {};
   usuarios.forEach(u => (porUid[u._id] = u));
@@ -186,6 +186,11 @@ export async function rodar(env, agoraMs) {
 
   const tarefas = []; // {uid, item}
   usuarios.forEach(u => (u.agenda || []).forEach(it => tarefas.push({ uid: u._id, item: it })));
+  // caixa de entrada direta (usuarios/{uid}.agendaRecebida)
+  usuarios.forEach(u => Object.keys(u.agendaRecebida || {}).forEach(k => {
+    const d = u.agendaRecebida[k];
+    if (d && d.date && !compart.some(c => c._id === k)) compart.push(Object.assign({ _id: k, tipo: 'agendamento' }, d));
+  }));
   compart.filter(d => d.tipo === 'agendamento' && Array.isArray(d.para)).forEach(d => {
     d.para.forEach(uid => {
       const u = porUid[uid];

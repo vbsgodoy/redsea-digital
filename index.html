@@ -10405,6 +10405,10 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       analista:{uid:au,nome:v('agd_analista')},consultor:{uid:cu,nome:v('agd_consultor')},para:para,antes:parseInt(document.getElementById('agd_antes').value)||0,
       criadoPor:meuUID(),atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()};
     var s=document.getElementById('agd-equipe-status');if(s)s.textContent='Enviando...';
+    var docPlano={date:data,hora:hora,cliente:cliente,modelo:modelo||'',analista:doc.analista,consultor:doc.consultor,para:para,antes:doc.antes,criadoPor:meuUID()};
+    var falhasCx=[];
+    var caixas=para.filter(function(u){return u!==meuUID();}).map(function(u){var o={agendaRecebida:{}};o.agendaRecebida[id]=docPlano;return db.collection('usuarios').doc(u).set(o,{merge:true}).catch(function(e){falhasCx.push(e.message);});});
+    Promise.all(caixas);
     colecao().doc(id).set(doc).then(function(){
       toast('✅ Agendado! Entrou na agenda de '+para.length+' pessoa'+(para.length>1?'s':''));
       if(s)s.innerHTML='✅ Enviado para a agenda de '+para.map(function(u){var m=(st.membros||[]).filter(function(x){return x.uid===u;})[0];return esc(m?m.nome:u);}).join(' e ')+'. Quem estiver com o Red Sea aberto recebe em até 1–2 minutos.';
@@ -10414,13 +10418,21 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     });
   };
   // ---------- recebimento: puxa os agendamentos em que eu participo ----------
-  function importar(){
+  var ultimoErro='';
+  function importar(manual){
     var uid=meuUID();if(!uid||!_timeAtual)return;
-    Promise.all([colecao().where('timeId','==',chaveTime()).get(),colecao().where('timeId','==','agenda_'+_timeAtual).get().catch(function(){return null;})]).then(function(rs){
-      var snap={forEach:function(fn){rs.forEach(function(q){if(q)q.forEach(fn);});}};
-      var arr=_agGet(),vk='rsd_ag_vistos_'+uid,vistos=JSON.parse(localStorage.getItem(vk)||'[]'),mudou=false,hoje=hojeISO();
-      snap.forEach(function(doc){
-        var d=doc.data(),did=doc.id;if(!d.para||d.para.indexOf(uid)<0||!d.date)return;
+    var erros=[];
+    Promise.all([
+      colecao().where('timeId','==',chaveTime()).get().catch(function(e){erros.push('agenda: '+e.message);return null;}),
+      colecao().where('timeId','==','agenda_'+_timeAtual).get().catch(function(){return null;}),
+      db.collection('usuarios').doc(uid).get().catch(function(e){erros.push('caixa: '+e.message);return null;})
+    ]).then(function(rs){
+      var itens=[];
+      [rs[0],rs[1]].forEach(function(q){if(q)q.forEach(function(doc){itens.push({id:doc.id,d:doc.data()});});});
+      if(rs[2]&&rs[2].exists){var cx=rs[2].data().agendaRecebida||{};Object.keys(cx).forEach(function(k){if(!itens.some(function(x){return x.id===k;}))itens.push({id:k,d:cx[k]});});}
+      var arr=_agGet(),vk='rsd_ag_vistos_'+uid,vistos=JSON.parse(localStorage.getItem(vk)||'[]'),mudou=false,novos=0,hoje=hojeISO();
+      itens.forEach(function(it){
+        var d=it.d,did=it.id;if(!d.para||d.para.indexOf(uid)<0||!d.date)return;
         var iid='agx_'+did,papel=d.analista&&d.analista.uid===uid&&!(d.consultor&&d.consultor.uid===uid)?'analista':'consultor';
         var outro=papel==='analista'?(d.consultor&&d.consultor.nome):(d.analista&&d.analista.nome);
         var titulo='📞 Análise: '+d.cliente+(d.modelo?' · '+d.modelo:'')+' — você é o '+papel+(outro?' (com '+outro+')':'');
@@ -10429,12 +10441,20 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
           if(ex.data!==d.date||ex.hora!==d.hora||ex.titulo!==titulo){ex.data=d.date;ex.hora=d.hora;ex.titulo=titulo;ex.antes=d.antes;ex.feito=false;ex.notificado=false;ex.avisadoAntes=false;mudou=true;}
         }else if(vistos.indexOf(did)<0&&d.date>=hoje){
           arr.push({id:iid,titulo:titulo,data:d.date,hora:d.hora,feito:false,notificado:false,avisadoAntes:false,antes:d.antes==null?30:d.antes,repete:'',origem:'agendamento'});
-          vistos.push(did);mudou=true;
+          vistos.push(did);mudou=true;novos++;
         }
       });
       if(mudou){localStorage.setItem(vk,JSON.stringify(vistos.slice(-300)));_agSet(arr);if(document.getElementById('tab-agenda').style.display!=='none')renderAgenda();}
-    }).catch(function(e){console.log('agenda equipe:',e.message);});
+      ultimoErro=erros.join(' | ');
+      if(manual===true){
+        if(novos)toast('📥 '+novos+' compromisso'+(novos>1?'s':'')+' novo'+(novos>1?'s':'')+' na sua agenda');
+        else if(erros.length)toast('❌ '+ultimoErro,'#c0392b');
+        else toast('Nenhum agendamento novo para você ('+itens.length+' verificado'+(itens.length===1?'':'s')+')');
+      }
+      if(erros.length)console.log('agenda equipe:',ultimoErro);
+    });
   }
+  window.agdBuscar=function(){importar(true);};
   window.agdImportar=importar;
   var iniOrig=window._agIniciarLembretes;
   window._agIniciarLembretes=function(){iniOrig();setTimeout(importar,2500);if(window._agdImp)clearInterval(window._agdImp);window._agdImp=setInterval(importar,90000);};
@@ -10487,6 +10507,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     if(ativo()){b.style.cssText=bt+'border-color:#16a34a;color:#16a34a;';b.textContent='📲 Alarme com app fechado: ativo (desativar)';b.onclick=agPushDesativar;}
     else{b.className='btn be';b.style.cssText='padding:6px 14px;font-size:12px;';b.textContent='📲 Ativar alarme com o app fechado';b.onclick=agPushAtivar;}
     host.insertBefore(b,host.querySelector('div[style*="flex-basis"]'));
+    var bb=document.createElement('button');bb.style.cssText=bt;bb.textContent='📥 Buscar agendamentos da equipe';bb.onclick=agdBuscar;
+    host.insertBefore(bb,host.querySelector('div[style*="flex-basis"]'));
   };
 })();
 </script>

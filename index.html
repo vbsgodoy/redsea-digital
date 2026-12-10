@@ -9350,13 +9350,14 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var porData={},ordem={'17h30':3,'15h':2,'12h':1};
       snap.forEach(function(doc){
         var d=doc.data();if(!d.date||d.date.slice(0,7)!==mes)return;
-        var o=ordem[d.period]||4;if(!porData[d.date]||o>(ordem[porData[d.date].period]||4))porData[d.date]=d;
+        var r=(d.dados||{})[uid];if(!r)return;
+        var tot=num(r.campanha)+num(r.dados)+num(r.aprovacoes)+num(r.contratos)+num(r.vendas)+num(r.upgrade);
+        if(r.status&&r.status!=='presente'||tot<=0)return;
+        var o=ordem[d.period]||4;
+        if(!porData[d.date]||o>porData[d.date].o)porData[d.date]={o:o,r:r};
       });
       var h=[];
-      Object.keys(porData).sort().forEach(function(dt){
-        var r=(porData[dt].dados||{})[uid];
-        if(r&&r.status==='presente'&&(num(r.campanha)+num(r.dados)+num(r.aprovacoes)+num(r.contratos)+num(r.vendas)+num(r.upgrade))>0)h.push({date:dt,r:r});
-      });
+      Object.keys(porData).sort().forEach(function(dt){h.push({date:dt,r:porData[dt].r});});
       _md.hist=h;_md.chave=chave;cb&&cb();
     }).catch(function(){_md.hist=[];cb&&cb();});
   }
@@ -9467,6 +9468,23 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       h+='<div style="margin-top:8px;font-size:12.5px;line-height:1.6;">'+txt.join(' ')+'</div>';
     }
     h+='</div>';
+    // Meus dias lançados
+    var mesTxt=(_parcData||'').slice(0,7).split('-').reverse().join('/');
+    h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--cb);">';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><button onclick="meuDiaMes(-1)" style="border:1px solid var(--cb);background:transparent;color:var(--t);border-radius:8px;padding:5px 10px;cursor:pointer;">◀</button><div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;">📅 Meus dias · '+mesTxt+'</div><button onclick="meuDiaMes(1)" style="border:1px solid var(--cb);background:transparent;color:var(--t);border-radius:8px;padding:5px 10px;cursor:pointer;">▶</button></div>';
+    if(!M.n){h+='<div style="font-size:12px;color:var(--tm);">Nenhum dia lançado neste mês ainda.</div>';}
+    else{
+      var sem=['dom','seg','ter','qua','qui','sex','sáb'];
+      dias.slice().reverse().forEach(function(d){
+        var dt=new Date(d.date+'T12:00:00'),ok=ORDEM.every(function(c){return valorInd(d.r,c)>=METAS[c];}),aberto=d.date===_parcData;
+        h+='<div onclick="meuDiaIr(\''+d.date+'\')" style="display:flex;align-items:center;gap:8px;padding:8px 6px;margin:2px 0;border-radius:9px;cursor:pointer;'+(aberto?'background:var(--p);':'')+'border-top:1px solid var(--cb);">';
+        h+='<div style="min-width:62px;font-size:12px;font-weight:700;">'+d.date.slice(8)+'/'+d.date.slice(5,7)+' <span style="font-weight:400;color:var(--tm);">'+sem[dt.getDay()]+'</span></div>';
+        h+='<div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px;">'+ORDEM.map(function(c){var v=valorInd(d.r,c);return '<span style="color:'+corPct(Math.min(1,v/METAS[c]))+';font-weight:700;" title="'+ROT[c]+'">'+fmt(v)+'</span>';}).join('')+'</div>';
+        h+='<div style="width:22px;text-align:center;">'+(ok?'🔥':aberto?'✏️':'')+'</div></div>';
+      });
+      h+='<div style="margin-top:6px;font-size:10.5px;color:var(--tm);">Colunas: campanhas · fichas · aprovações · contratos · vendas. Toque em um dia para abrir e editar.</div>';
+    }
+    h+='</div>';
     // Vídeos
     var gar=A.gargalo&&soma?A.gargalo:(M.n?M.fraco:null);
     h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--cb);">';
@@ -9494,6 +9512,13 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     (_md.videos=_md.videos||[]).push({titulo:t,url:u,tag:g});salvarVideos();
   };
   window.meuDiaRemVideo=function(i){_md.videos.splice(i,1);salvarVideos();};
+  window.meuDiaIr=function(dt){var e=document.getElementById('parc-data');if(e){e.value=dt;}_parcData=dt;parcCarregar();};
+  window.meuDiaMes=function(n){
+    var p=(_parcData||'').split('-').map(Number),y=p[0],m=p[1]+n,dia=p[2]||1;
+    if(m<1){m=12;y--;}if(m>12){m=1;y++;}
+    var ult=new Date(y,m,0).getDate();if(dia>ult)dia=ult;
+    meuDiaIr(y+'-'+String(m).padStart(2,'0')+'-'+String(dia).padStart(2,'0'));
+  };
   window.meuDiaSalvar=function(){
     var uid=meuUID();if(!uid){toast('Faça login para salvar','#c0392b');return;}
     var cur=lerInputs(),nome=meuNome()||'(sem nome)';

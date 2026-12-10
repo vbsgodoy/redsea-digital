@@ -9489,9 +9489,29 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var gar=A.gargalo&&soma?A.gargalo:(M.n?M.fraco:null);
     h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--cb);">';
     h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin-bottom:6px;">📺 Recomendado para você'+(gar?' · '+ROT[gar].toLowerCase():'')+'</div>';
-    var vids=(_md.videos||[]),rec=vids.filter(function(v){return gar&&v.tag===gar;}).concat(vids.filter(function(v){return v.tag==='geral';})).slice(0,3);
-    if(rec.length){rec.forEach(function(v){h+='<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:13px;">▶️ '+esc(v.titulo)+'</a>';});}
-    else{h+='<div style="font-size:12px;color:var(--tm);">'+(vids.length?'Ainda não há vídeo cadastrado para este ponto.':'Os vídeos internos do time aparecem aqui assim que o gestor cadastrar.')+'</div>';}
+    var vids=(_md.videos||[]),rec=vids.filter(function(v){return gar&&v.tag===gar;}).concat(vids.filter(function(v){return v.tag==='geral';})).map(function(v){return {t:v.titulo,url:v.url,o:'Vídeo do time'};});
+    // aulas do Estudos Red Sea ligadas a cada indicador
+    var EST={campanha:[['mentalidade',0],['mentalidade',1],['mentalidade',2],['qualificacao',0],['fundamentos',0]],
+      dados:[['qualificacao',0],['qualificacao',1],['qualificacao',2],['fundamentos',1],['persuasao',1],['fundamentos',2]],
+      aprovacoes:[['qualificacao',1],['qualificacao',2],['fundamentos',1],['persuasao',2],['posvenda',0]],
+      contratos:[['objecoes',0],['objecoes',1],['objecoes',2],['fechamento',0],['fechamento',1],['negociacao',2]],
+      vendas:[['fechamento',1],['fechamento',2],['negociacao',0],['negociacao',1],['posvenda',0],['posvenda',1]]};
+    var ex=[];
+    try{(EST[gar]||[['mentalidade',0],['fundamentos',0],['qualificacao',0]]).forEach(function(x){
+      var m=MODULOS.filter(function(mm){return mm.id===x[0];})[0];if(m&&m.aulas[x[1]])ex.push({t:m.aulas[x[1]].t,mid:x[0],idx:x[1],o:'Estudos · '+m.titulo,v:!!m.aulas[x[1]].video});});}catch(e){}
+    rec=rec.concat(ex);
+    function itemV(v){
+      var base='display:block;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:13px;cursor:pointer;';
+      var sub='<div style="font-size:10.5px;color:var(--tm);margin-top:2px;">'+esc(v.o)+'</div>';
+      if(v.url)return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="'+base+'">▶️ '+esc(v.t)+sub+'</a>';
+      return '<div onclick="aba(\'estudos\',document.querySelector(\'.sb-nav-item[onclick*=&quot;estudos&quot;]\'));estAbrirAula(\''+v.mid+'\','+v.idx+')" style="'+base+'">'+(v.v?'▶️':'📖')+' '+esc(v.t)+sub+'</div>';
+    }
+    if(rec.length){
+      h+=rec.slice(0,3).map(itemV).join('');
+      if(rec.length>3)h+='<details style="margin-top:2px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);padding:6px 2px;">Ver mais '+(rec.length-3)+' aula'+(rec.length-3>1?'s':'')+'</summary>'+rec.slice(3).map(itemV).join('')+'</details>';
+    }
+    else{h+='<div style="font-size:12px;color:var(--tm);">Lance o seu dia para receber as recomendações.</div>';}
+    if(!vids.length)h+='<div style="font-size:11px;color:var(--tm);margin-top:4px;">Os vídeos internos do time aparecem aqui assim que o gestor cadastrar.</div>';
     if(typeof _isGestorDoTime==='function'&&_isGestorDoTime(meuUID())){
       h+='<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);">Gerenciar vídeos do time</summary>';
       h+='<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"><input type="text" id="mdv-titulo" placeholder="Título do vídeo" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/><input type="text" id="mdv-url" placeholder="Link (YouTube, Drive...)" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/>';

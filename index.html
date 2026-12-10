@@ -10164,5 +10164,181 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
 })();
 </script>
 
+<script>
+// ===== AGENDA: alarme com som, popup na tela, aviso antecipado, repetição, notificação do sistema e .ics =====
+(function(){
+  var ctx=null,somTimer=null,piscaTimer=null,tituloOrig=document.title,fila=[],modal=null,somInicio=0;
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function pad(n){return String(n).padStart(2,'0');}
+  function fmtD(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function dtDe(c){return new Date(c.data+'T'+c.hora+':00');}
+  function somLigado(){return localStorage.getItem('rsd_ag_som')!=='0';}
+  // áudio só pode tocar depois de um clique/tecla na página: destrava na primeira interação
+  function destravar(){try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();}catch(e){}}
+  ['click','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,destravar,{passive:true});});
+  function bip(f,ini,dur){
+    var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ctx.destination);
+    var t=ctx.currentTime+ini;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o.stop(t+dur+0.05);
+  }
+  function tocarUmaVez(){if(!ctx||!somLigado())return;try{if(ctx.state==='suspended')ctx.resume();bip(880,0,.18);bip(880,.28,.18);bip(1175,.56,.32);}catch(e){}}
+  function iniciarSom(){
+    pararSom();somInicio=Date.now();tocarUmaVez();
+    somTimer=setInterval(function(){if(Date.now()-somInicio>120000){pararSom();return;}tocarUmaVez();},2200); // repete por até 2 min
+  }
+  function pararSom(){if(somTimer){clearInterval(somTimer);somTimer=null;}}
+  function piscar(txt){
+    if(piscaTimer)clearInterval(piscaTimer);var on=false;
+    piscaTimer=setInterval(function(){on=!on;document.title=on?('⏰ '+txt):tituloOrig;},900);
+  }
+  function pararPisca(){if(piscaTimer){clearInterval(piscaTimer);piscaTimer=null;}document.title=tituloOrig;}
+  window.addEventListener('focus',pararPisca);
+  // notificação do sistema (aparece mesmo com outra janela na frente)
+  function notificar(titulo,corpo,tag,fixa){
+    if(!window.Notification||Notification.permission!=='granted')return;
+    var op={body:corpo,tag:tag,renotify:true,requireInteraction:!!fixa,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200]};
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(titulo,op);}).catch(function(){try{new Notification(titulo,op);}catch(e){}});}
+      else new Notification(titulo,op);
+    }catch(e){try{new Notification(titulo,op);}catch(e2){}}
+  }
+  // ---------- popup ----------
+  function desenharModal(){
+    if(!fila.length){fecharModal();return;}
+    if(!modal){modal=document.createElement('div');modal.id='ag-alarme';modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;';document.body.appendChild(modal);}
+    var agora=new Date();
+    var h='<div style="background:var(--ce,#fff);color:var(--t,#111);border-radius:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);border:2px solid #f59e0b;">';
+    h+='<div style="padding:18px 20px 10px;text-align:center;"><div style="font-size:42px;animation:agtrem .5s infinite alternate;">⏰</div><div style="font-size:12px;font-weight:800;letter-spacing:1.5px;color:#d97706;text-transform:uppercase;">'+(fila.every(function(a){return a.tipo==='antes';})?(fila.length>1?fila.length+' compromissos chegando':'Compromisso chegando'):(fila.length>1?fila.length+' compromissos agora':'Compromisso agora'))+'</div></div>';
+    fila.forEach(function(a){
+      var c=a.c,min=Math.round((agora-dtDe(c))/60000);
+      var quando=a.tipo==='antes'?'<span style="color:#2563eb;">começa em '+Math.max(1,Math.round((dtDe(c)-agora)/60000))+' min</span>':(min>1?'<span style="color:#dc2626;">atrasado há '+(min>=120?Math.round(min/60)+' h':min+' min')+'</span>':'agora');
+      h+='<div style="margin:8px 16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--cb,#ddd);"><div style="font-size:16px;font-weight:800;line-height:1.3;">'+esc(c.titulo)+'</div><div style="font-size:12px;color:var(--tm,#666);margin-top:2px;">'+c.data.split('-').reverse().join('/')+' às '+esc(c.hora)+' · '+quando+(c.repete?' · 🔁':'')+'</div>';
+      h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button onclick="agAlarmeFeito(\''+c.id+'\')" style="flex:1;min-width:90px;padding:10px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;font-family:inherit;">✅ Feito</button>';
+      [5,15,60].forEach(function(m){h+='<button onclick="agAlarmeAdiar(\''+c.id+'\','+m+')" style="padding:10px 11px;border-radius:9px;border:1.5px solid var(--cb,#ccc);background:transparent;color:var(--t,#111);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">+'+(m===60?'1 h':m+' min')+'</button>';});
+      h+='</div></div>';
+    });
+    h+='<div style="padding:8px 16px 16px;display:flex;gap:8px;"><button onclick="agAlarmeSilenciar()" style="flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--cb,#ccc);background:transparent;color:var(--t,#111);font-weight:700;cursor:pointer;font-family:inherit;">🔕 Silenciar</button><button onclick="agAlarmeFechar()" style="flex:1;padding:11px;border-radius:10px;border:none;background:var(--v,#0891b2);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;">Fechar</button></div></div>';
+    h+='<style>@keyframes agtrem{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}</style>';
+    modal.innerHTML=h;
+  }
+  function fecharModal(){if(modal){modal.remove();modal=null;}pararSom();pararPisca();}
+  function achar(id){return _agGet().filter(function(c){return c.id===id;})[0];}
+  function sai(id){fila=fila.filter(function(a){return a.c.id!==id;});desenharModal();if(!fila.length){pararSom();pararPisca();}}
+  function proxData(c){
+    var d=dtDe(c),r=c.repete;
+    do{d.setDate(d.getDate()+(r==='semanal'?7:1));}while(r==='util'&&(d.getDay()===0||d.getDay()===6));
+    return fmtD(d);
+  }
+  window.agAlarmeFeito=function(id){
+    var arr=_agGet(),c=arr.filter(function(x){return x.id===id;})[0];if(!c)return;
+    if(c.repete){c.data=proxData(c);c.notificado=false;c.avisadoAntes=false;c.feito=false;toast('✅ Feito! Próxima vez: '+c.data.split('-').reverse().join('/')+' às '+c.hora);}
+    else{c.feito=true;toast('✅ Marcado como feito');}
+    _agSet(arr);sai(id);renderAgenda();
+  };
+  window.agAlarmeAdiar=function(id,min){
+    var arr=_agGet(),c=arr.filter(function(x){return x.id===id;})[0];if(!c)return;
+    var d=new Date(Date.now()+min*60000);c.data=fmtD(d);c.hora=pad(d.getHours())+':'+pad(d.getMinutes());c.notificado=false;c.avisadoAntes=true;
+    _agSet(arr);toast('⏰ Adiado: toca de novo às '+c.hora);sai(id);renderAgenda();
+  };
+  window.agAlarmeSilenciar=function(){pararSom();pararPisca();};
+  window.agAlarmeFechar=function(){fila=[];fecharModal();renderAgenda();};
+  function disparar(c,tipo){
+    if(fila.some(function(a){return a.c.id===c.id;}))return;
+    fila.push({c:c,tipo:tipo});desenharModal();
+    if(tipo==='antes'){tocarUmaVez();}else{iniciarSom();}
+    if(document.hidden)piscar(c.titulo);
+    notificar(tipo==='antes'?'Daqui a pouco: '+c.titulo:'⏰ '+c.titulo,(tipo==='antes'?'Começa às ':'Agora, ')+c.hora+' · Red Sea Digital','ag-'+c.id,tipo!=='antes');
+  }
+  // ---------- verificação periódica ----------
+  window._agVerificarLembretes=function(){
+    var arr=_agGet(),agora=new Date(),mudou=false;
+    arr.forEach(function(c){
+      if(c.feito||!c.data||!c.hora)return;
+      var dt=dtDe(c),ant=parseInt(c.antes)||0;
+      if(!c.notificado&&agora>=dt){c.notificado=true;mudou=true;disparar(c,'agora');}
+      else if(ant>0&&!c.avisadoAntes&&!c.notificado&&agora>=new Date(dt-ant*60000)&&agora<dt){c.avisadoAntes=true;mudou=true;disparar(c,'antes');}
+    });
+    if(mudou)_agSet(arr);
+  };
+  window._agIniciarLembretes=function(){
+    if(window._agIntervalId)clearInterval(window._agIntervalId);
+    window._agIntervalId=setInterval(window._agVerificarLembretes,15000);
+    setTimeout(window._agVerificarLembretes,1500);
+  };
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&typeof _currentUID!=='undefined'&&_currentUID)window._agVerificarLembretes();});
+  // ---------- formulário: avisar antes + repetir ----------
+  var ROT_ANT={0:'Só na hora',5:'5 min antes',10:'10 min antes',15:'15 min antes',30:'30 min antes',60:'1 hora antes'},ROT_REP={'':'Não repete',diario:'Todo dia',util:'Dias úteis (seg a sex)',semanal:'Toda semana'};
+  function injetarForm(){
+    if(document.getElementById('ag-antes'))return;
+    var btn=document.querySelector('#tab-agenda button[onclick="agSalvarCompromisso()"]');if(!btn)return;
+    var w=document.createElement('div');w.className='fg';w.style.marginBottom='10px';
+    w.innerHTML='<div class="fi"><label>Avisar antes</label><select id="ag-antes">'+Object.keys(ROT_ANT).map(function(k){return '<option value="'+k+'"'+(k==='10'?' selected':'')+'>'+ROT_ANT[k]+'</option>';}).join('')+'</select></div><div class="fi"><label>Repetir</label><select id="ag-repete">'+Object.keys(ROT_REP).map(function(k){return '<option value="'+k+'">'+ROT_REP[k]+'</option>';}).join('')+'</select></div>';
+    btn.parentNode.insertBefore(w,btn);
+  }
+  var salvarOrig=window.agSalvarCompromisso;
+  window.agSalvarCompromisso=function(){
+    var antes=parseInt(document.getElementById('ag-antes').value)||0,rep=document.getElementById('ag-repete').value,eid=v('ag-editando-id');
+    var n0=_agGet().length;salvarOrig();
+    var arr=_agGet(),c=eid?arr.filter(function(x){return x.id===eid;})[0]:(arr.length>n0?arr[arr.length-1]:null);
+    if(c){c.antes=antes;c.repete=rep;c.avisadoAntes=false;c.notificado=false;_agSet(arr);}
+    document.getElementById('ag-antes').value='10';document.getElementById('ag-repete').value='';renderAgenda();
+  };
+  var editarOrig=window.agEditar;
+  window.agEditar=function(id){editarOrig(id);var c=achar(id);if(!c)return;document.getElementById('ag-antes').value=String(c.antes==null?10:c.antes);document.getElementById('ag-repete').value=c.repete||'';};
+  // ---------- lista ----------
+  window._agRenderProximos=function(){
+    var host=document.getElementById('ag-proximos');if(!host)return;
+    var arr=_agGet().filter(function(c){return !c.feito;});
+    arr.sort(function(a,b){return (a.data+a.hora).localeCompare(b.data+b.hora);});arr=arr.slice(0,20);
+    if(!arr.length){host.innerHTML='<div class="hem" style="padding:16px 20px;">Nenhum compromisso pendente.</div>';return;}
+    var agora=new Date();
+    host.innerHTML=arr.map(function(c){
+      var atras=dtDe(c)<agora,hojeS=fmtD(agora)===c.data;
+      var meta=[c.data.split('-').reverse().join('/')+' às '+esc(c.hora)+(atras?' · atrasado':hojeS?' · hoje':'')];
+      if(parseInt(c.antes)>0)meta.push('🔔 '+ROT_ANT[c.antes]);if(c.repete)meta.push('🔁 '+ROT_REP[c.repete]);
+      return '<div style="padding:10px 20px;border-bottom:1px solid var(--cb);"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px;"><div><div style="font-size:12px;font-weight:700;color:var(--t);">'+esc(c.titulo)+'</div><div style="font-size:10px;color:'+(atras?'#c0392b':'var(--tm)')+';">'+meta.join(' · ')+'</div></div><div style="display:flex;gap:4px;flex-shrink:0;">'+
+        '<button onclick="agMarcarFeito(\''+c.id+'\')" title="Marcar como feito" style="border:none;background:none;cursor:pointer;font-size:14px;">✅</button>'+
+        '<button onclick="agIcs(\''+c.id+'\')" title="Levar para o calendário do celular/Google (toca mesmo com o Red Sea fechado)" style="border:none;background:none;cursor:pointer;font-size:14px;">📅</button>'+
+        '<button onclick="agEditar(\''+c.id+'\')" title="Editar" style="border:none;background:none;cursor:pointer;font-size:14px;">✏️</button>'+
+        '<button onclick="agExcluir(\''+c.id+'\')" title="Excluir" style="border:none;background:none;cursor:pointer;font-size:14px;">🗑️</button></div></div></div>';
+    }).join('');
+  };
+  // ---------- .ics com alarme (funciona com o site fechado) ----------
+  window.agIcs=function(id){
+    var c=achar(id);if(!c)return;
+    var d=dtDe(c),f=function(x){return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';},fim=new Date(d.getTime()+30*60000);
+    var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Red Sea Digital//Agenda//PT','BEGIN:VEVENT','UID:'+c.id+'@redsea-digital','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DTEND:'+f(fim),'SUMMARY:'+String(c.titulo).replace(/[,;\n]/g,' ')];
+    if(c.repete==='diario')L.push('RRULE:FREQ=DAILY');else if(c.repete==='util')L.push('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');else if(c.repete==='semanal')L.push('RRULE:FREQ=WEEKLY');
+    L.push('BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+String(c.titulo).replace(/[,;\n]/g,' '),'END:VALARM');
+    if(parseInt(c.antes)>0)L.push('BEGIN:VALARM','TRIGGER:-PT'+parseInt(c.antes)+'M','ACTION:DISPLAY','DESCRIPTION:Daqui a pouco: '+String(c.titulo).replace(/[,;\n]/g,' '),'END:VALARM');
+    L.push('END:VEVENT','END:VCALENDAR');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='compromisso.ics';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);
+    toast('📅 Abra o arquivo para adicionar ao seu calendário');
+  };
+  // ---------- barra de status ----------
+  window._agRenderAvisoPermissao=function(){
+    injetarForm();
+    var host=document.getElementById('ag-aviso-permissao');if(!host)return;
+    var perm=window.Notification?Notification.permission:'unsupported',som=somLigado();
+    var chip=function(t,cor){return '<span style="font-size:12px;font-weight:700;color:'+cor+';">'+t+'</span>';};
+    var bt='padding:6px 12px;border-radius:8px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;';
+    host.innerHTML='<div class="fc" style="padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'+
+      (perm==='granted'?chip('🔔 Notificações ativas','#16a34a'):perm==='denied'?chip('🔕 Notificações bloqueadas no navegador','#dc2626')+'<span style="font-size:11px;color:var(--tm);">(clique no cadeado ao lado do endereço e permita)</span>':perm==='unsupported'?chip('Notificações não suportadas','var(--tm)'):'<button class="btn be" style="padding:6px 14px;font-size:12px;" onclick="agPedirPermissaoNotificacao()">🔔 Ativar notificações</button>')+
+      '<button style="'+bt+'" onclick="agAlternarSom()">'+(som?'🔊 Som ligado':'🔇 Som desligado')+'</button>'+
+      '<button style="'+bt+'" onclick="agTestarAlarme()">▶️ Testar alarme</button>'+
+      '<div style="flex-basis:100%;font-size:11px;color:var(--tm);line-height:1.5;">O alarme toca e abre o aviso na tela enquanto o Red Sea estiver aberto em alguma aba (pode estar em segundo plano). Para ser avisado com o site fechado ou no celular, use o botão 📅 do compromisso.</div></div>';
+  };
+  window.agAlternarSom=function(){localStorage.setItem('rsd_ag_som',somLigado()?'0':'1');destravar();_agRenderAvisoPermissao();if(somLigado())tocarUmaVez();};
+  window.agTestarAlarme=function(){
+    destravar();
+    var d=new Date(),c={id:'teste',titulo:'Teste de alarme do Red Sea',data:fmtD(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())};
+    fila=fila.filter(function(a){return a.c.id!=='teste';});fila.push({c:c,tipo:'agora'});desenharModal();iniciarSom();
+    notificar('⏰ Teste de alarme','Se você viu isso, as notificações estão funcionando.','ag-teste',false);
+  };
+  var pedirOrig=window.agPedirPermissaoNotificacao;
+  window.agPedirPermissaoNotificacao=function(){destravar();pedirOrig();};
+  if(typeof _currentUID!=='undefined'&&_currentUID){window._agIniciarLembretes();}
+})();
+</script>
+
 </body>
 </html>

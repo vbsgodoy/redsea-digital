@@ -9324,6 +9324,49 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     contratos:function(n){return 'aprovou, mas poucos contratos ('+n+' de '+METAS.contratos+'). Falta agilidade no retorno e no fechamento da assinatura.';},
     vendas:function(n){return 'chegou até o contrato, mas a venda ainda não saiu ('+n+' de '+METAS.vendas+'). O foco é a conclusão e a 1ª parcela.';}
   };
+
+  // ===== Biblioteca de vídeos sugeridos (YouTube), por tema =====
+  var CATS={fin:'Financiamento × Consórcio',dep:'Depreciação (o bem que perde valor)',mer:'Juros e mercado no Brasil',func:'Como funciona (lance, sorteio, taxas)',seg:'Segurança e confiança (Banco Central)',obj:'Objeções do cliente',vend:'Vendas: perguntas, follow-up e fechamento',moto:'Consórcio de moto'};
+  var BIB=[
+    ['mzzvMcM6hYc','Consórcio vs Financiamento: qual te deixa pobre mais rápido?','fin',['contratos','vendas']],
+    ['x1Ou_3oG0XA','Consórcio ou financiamento: entenda as diferenças antes de escolher','fin',['campanha','contratos']],
+    ['Sd7EqV-x_J4','Consórcio x Financiamento: como comparar?','fin',['contratos','aprovacoes']],
+    ['3z_U3Y7CMZ0','Consórcio é opção mais barata do que financiamento','fin',['campanha','contratos']],
+    ['T9D01Vz7-3M','Consórcio ou financiamento? Veja quanto ele economizou','fin',['contratos','vendas']],
+    ['SRfPUZhRMDQ','Carro zero km vale a pena mesmo? (desvalorização)','dep',['contratos','vendas']],
+    ['vE2ssTqgNco','Os 10 carros que mais desvalorizaram no último ano','dep',['campanha','vendas']],
+    ['cIhW8mIgk9w','Juros altos levam brasileiros a trocar financiamento por consórcio','mer',['campanha','dados']],
+    ['By0FhOO7Itg','Consórcios de veículos ganham força com juros altos no Brasil','mer',['campanha']],
+    ['0Yz9HIsxHi8','Consórcios crescem com juros altos, mas golpes preocupam','mer',['campanha','contratos']],
+    ['XcWueAHHuJ8','Consórcios crescem no Brasil: aumento de 19,3% de janeiro a abril','mer',['campanha']],
+    ['P6l0z_nWBGg','Por que os consórcios estão em alta? Economista da ABAC explica','mer',['campanha','dados']],
+    ['_N6Jdu-wLO4','Lance ou sorteio? As formas de contemplação do consórcio','func',['dados','aprovacoes']],
+    ['BiEm7S6cwfw','Tipos de lances no consórcio e como usar','func',['dados','aprovacoes']],
+    ['jlJMYOZiO5A','Como calcular um lance vencedor no consórcio','func',['aprovacoes','contratos']],
+    ['ef_IBTkM78M','Tudo sobre o lance embutido no consórcio','func',['aprovacoes']],
+    ['S8ormvOnXU4','Contemplação no consórcio, parte 3: o lance','func',['aprovacoes']],
+    ['IJJpgsd7KEc','Vale a pena fazer consórcio? Simulação, taxa de administração, sorteio e lances','func',['dados','contratos']],
+    ['f7bWW0Ozur8','Fundo de reserva do consórcio: o que é e como receber o saldo','func',['contratos']],
+    ['TxpkIMvjGUU','Entenda o que é e para que serve o fundo de reserva','func',['contratos']],
+    ['uFsEkW3eZ3c','Consórcio tem juros? Entenda o custo real (short)','func',['campanha','dados']],
+    ['vrupfJupr_I','Como consultar administradoras de consórcio no Banco Central','seg',['contratos','vendas']],
+    ['JG7PU6etqNQ','BC te explica #35: consórcio, como não entrar numa furada','seg',['contratos']],
+    ['NWGPTtG1czA','O que é uma administradora de consórcio? (regulada pelo Banco Central)','seg',['contratos']],
+    ['Bh7r-pMiSfg','Como saber se uma administradora de consórcio é segura e confiável','seg',['contratos','vendas']],
+    ['7syCqEj6BPw','Como comprar consórcio com segurança em 2026 (evite golpes)','seg',['contratos','vendas']],
+    ['qSn_eaVc6ds','Como quebrar objeções na hora da venda','obj',['contratos','vendas']],
+    ['wVUdZwZKT4I','Como contornar objeções e fechar mais vendas ("vou pensar" vira "fechado")','obj',['contratos','vendas']],
+    ['Y65vzMNzZ0k','O que responder quando o cliente diz que está caro?','obj',['contratos','vendas']],
+    ['KKNe25y-rEI','Como quebrar objeções e vender muito mais','obj',['contratos']],
+    ['T_GX5b3L7kU','As 3 perguntas estratégicas que todo vendedor precisa fazer','vend',['dados','aprovacoes']],
+    ['iqaYFMJ5i3w','Como usar perguntas abertas para fechar uma venda','vend',['dados']],
+    ['VgMSPJgqZr0','Como fazer uma venda consultiva e dobrar a taxa de conversão','vend',['dados','aprovacoes']],
+    ['6tIp6vPoYpA','O que é follow-up de vendas e como fazer','vend',['campanha','contratos','vendas']],
+    ['gH3IuqaA2kg','Cliente sumiu depois de receber a proposta, o que fazer?','vend',['contratos','vendas']],
+    ['jySsvDfMK-E','1 pergunta para fechar as vendas mais difíceis','vend',['vendas']],
+    ['AV0NNvJfPHU','Consórcio de moto: como funciona e se vale a pena','moto',['campanha','dados']],
+    ['zBTpCWQ2Hkw','Consórcio: 7 verdades que ninguém te conta (moto)','moto',['dados','contratos']]
+  ].map(function(x){return {id:x[0],t:x[1],cat:x[2],ind:x[3],url:(x[0]==='uFsEkW3eZ3c'?'https://www.youtube.com/shorts/':'https://www.youtube.com/watch?v=')+x[0]};});
   var _md={hist:[],chave:'',videos:null};
   function num(x){return parseFloat(x)||0;}
   function meuUID(){return (typeof _currentUID!=='undefined'&&_currentUID)||'';}
@@ -9499,7 +9542,9 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var ex=[];
     try{(EST[gar]||[['mentalidade',0],['fundamentos',0],['qualificacao',0]]).forEach(function(x){
       var m=MODULOS.filter(function(mm){return mm.id===x[0];})[0];if(m&&m.aulas[x[1]])ex.push({t:m.aulas[x[1]].t,mid:x[0],idx:x[1],o:'Estudos · '+m.titulo,v:!!m.aulas[x[1]].video});});}catch(e){}
-    rec=rec.concat(ex);
+    var dia=Math.floor(Date.now()/864e5),lb=BIB.filter(function(v){return gar&&v.ind.indexOf(gar)>-1;});
+    var off=lb.length?dia%lb.length:0;lb=lb.slice(off).concat(lb.slice(0,off)).slice(0,6).map(function(v){return {t:v.t,url:v.url,o:'Biblioteca · '+CATS[v.cat]};});
+    rec=rec.concat(lb,ex);
     function itemV(v){
       var base='display:block;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:13px;cursor:pointer;';
       var sub='<div style="font-size:10.5px;color:var(--tm);margin-top:2px;">'+esc(v.o)+'</div>';
@@ -9512,6 +9557,13 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     }
     else{h+='<div style="font-size:12px;color:var(--tm);">Lance o seu dia para receber as recomendações.</div>';}
     if(!vids.length)h+='<div style="font-size:11px;color:var(--tm);margin-top:4px;">Os vídeos internos do time aparecem aqui assim que o gestor cadastrar.</div>';
+    h+='<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);padding:6px 2px;">📚 Biblioteca completa por tema ('+BIB.length+' vídeos)</summary>';
+    Object.keys(CATS).forEach(function(k){
+      var L=BIB.filter(function(v){return v.cat===k;});if(!L.length)return;
+      h+='<div style="margin:10px 0 2px;font-size:11px;font-weight:800;color:var(--tm);text-transform:uppercase;letter-spacing:.5px;">'+esc(CATS[k])+'</div>';
+      h+=L.map(function(v){return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;padding:7px 10px;margin:3px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:12.5px;">▶️ '+esc(v.t)+'</a>';}).join('');
+    });
+    h+='<div style="margin-top:8px;font-size:10.5px;color:var(--tm);">Vídeos de terceiros no YouTube, escolhidos pelo título e pela descrição. Assista antes de indicar a um cliente e confira se os números ainda valem.</div></details>';
     if(typeof _isGestorDoTime==='function'&&_isGestorDoTime(meuUID())){
       h+='<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);">Gerenciar vídeos do time</summary>';
       h+='<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"><input type="text" id="mdv-titulo" placeholder="Título do vídeo" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/><input type="text" id="mdv-url" placeholder="Link (YouTube, Drive...)" style="padding:8px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);color:var(--t);"/>';

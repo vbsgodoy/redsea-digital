@@ -10042,23 +10042,35 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     if(d.descricao)h+='<div style="margin-top:6px;font-size:12.5px;color:var(--t);white-space:pre-wrap;line-height:1.5;">'+esc(d.descricao)+'</div>';
     h+='<div style="margin-top:12px;">';
     var meu=meuUID();
+    var dinheiro=(d.metrica==='vendas'||d.metrica==='manual')&&num(d.meta)>=1000;
+    var FV=function(n){var t=(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});return dinheiro?'R$ '+t:t;};
+    var base=d.meta?num(d.meta):max;
+    if(d.meta&&d.modo!=='times')h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 10px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;"><span style="font-size:11px;font-weight:800;letter-spacing:1px;opacity:.9;">🏁 META</span><span style="font-size:20px;font-weight:900;">'+FV(num(d.meta))+'</span></div>';
     P.forEach(function(x,i){
       var sou=x.uid===meu||(x.membros||[]).some(function(m){return m.uid===meu;});
-      var pct=Math.round(Math.min(1,x.total/max)*100);
-      h+='<div style="margin:6px 0;padding:8px 10px;border-radius:10px;'+(sou?'background:var(--p);border:1px solid var(--v);':'border:1px solid var(--cb);')+'">';
-      h+='<div style="display:flex;align-items:center;gap:8px;"><div style="width:26px;text-align:center;font-size:15px;">'+(x.total>0&&x.pos<=3?MED[x.pos-1]:x.pos+'º')+'</div><div style="flex:1;font-weight:700;font-size:13.5px;">'+esc(x.nome)+(sou?' <span style="font-size:10px;color:var(--v);">(você)</span>':'')+'</div>';
-      if(d.metrica==='manual'&&gestor()&&d.status!=='encerrado')h+='<input type="number" step="any" value="'+(num((d.manual||{})[x.key])||'')+'" placeholder="0" onchange="dzManual(\''+d.id+'\',\''+x.key+'\',this.value)" style="width:70px;padding:5px;border-radius:7px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);text-align:right;font-weight:800;"/>';
-      else h+='<div style="font-size:18px;font-weight:900;">'+fmt(x.total)+'</div>';
-      h+='</div><div style="margin-top:6px;height:7px;border-radius:4px;background:var(--cb);overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:'+(x.pos===1&&x.total>0?'#16a34a':'var(--v)')+';"></div></div>';
-      if(x.membros&&x.membros.length&&d.metrica!=='manual')h+='<div style="margin-top:6px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome))+' <b style="color:var(--t);">'+fmt(m.total)+'</b>';}).join(' · ')+'</div>';
-      else if(x.membros&&x.membros.length)h+='<div style="margin-top:6px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome));}).join(' · ')+'</div>';
+      var lid=x.pos===1&&x.total>0;
+      var pct=Math.max(0,Math.min(1,x.total/(base||1)));
+      var cor=pct>=1?'#16a34a':lid?'#16a34a':'var(--v)';
+      var medalha=x.total>0&&x.pos<=3?MED[x.pos-1]:x.pos+'º';
+      var bg=lid?'background:linear-gradient(135deg,rgba(22,163,74,.12),rgba(250,204,21,.14));border:1.5px solid #16a34a;':sou?'background:var(--p);border:1px solid var(--v);':'border:1px solid var(--cb);';
+      h+='<div style="margin:8px 0;padding:12px 14px;border-radius:14px;'+bg+'">';
+      h+='<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">';
+      h+='<div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:'+(x.total>0&&x.pos<=3?'24':'14')+'px;font-weight:900;background:'+(lid?'#fde68a':'var(--cb)')+';flex:none;">'+medalha+'</div>';
+      h+='<div style="flex:1;min-width:140px;"><div style="font-weight:800;font-size:15px;">'+esc(x.nome)+(sou?' <span style="font-size:10px;color:var(--v);font-weight:700;">(você)</span>':'')+'</div>';
+      h+='<div style="font-size:11.5px;color:var(--tm);margin-top:2px;">'+Math.round(pct*100)+'% '+(d.meta?'da meta':'do líder')+(d.meta&&x.total<num(d.meta)&&x.total>0?' · faltam '+FV(num(d.meta)-x.total):'')+(d.meta&&x.total>=num(d.meta)?' · 🎉 meta batida!':'')+'</div></div>';
+      h+='<div style="text-align:right;"><div style="font-size:24px;font-weight:900;line-height:1;color:'+(lid?'#15803d':'var(--t)')+';">'+FV(x.total)+'</div>';
+      if(d.metrica==='manual'&&gestor()&&d.status!=='encerrado')h+='<div style="margin-top:6px;display:flex;align-items:center;gap:6px;justify-content:flex-end;"><span style="font-size:10.5px;color:var(--tm);font-weight:700;">✏️ lançar total</span><input type="number" step="any" value="'+(num((d.manual||{})[x.key])||'')+'" placeholder="0" onchange="dzManual(\''+d.id+'\',\''+x.key+'\',this.value)" style="width:110px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);text-align:right;font-weight:800;"/></div>';
+      h+='</div></div>';
+      h+='<div style="margin-top:10px;height:12px;border-radius:7px;background:var(--cb);overflow:hidden;"><div style="height:100%;width:'+Math.round(pct*100)+'%;background:'+cor+';border-radius:7px;transition:width .5s;"></div></div>';
+      if(x.membros&&x.membros.length&&d.metrica!=='manual')h+='<div style="margin-top:8px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome))+' <b style="color:var(--t);">'+FV(m.total)+'</b>';}).join(' · ')+'</div>';
+      else if(x.membros&&x.membros.length)h+='<div style="margin-top:8px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome));}).join(' · ')+'</div>';
       h+='</div>';
     });
     if(!P.length)h+='<div style="font-size:12px;color:var(--tm);">Nenhum participante definido.</div>';
     h+='</div>';
     if(d.meta&&d.modo==='times'){var soma=P.reduce(function(s,x){return s+x.total;},0);h+='<div style="margin-top:8px;font-size:12px;">Meta conjunta: <b>'+fmt(soma)+'</b> de '+fmt(num(d.meta))+' ('+Math.round(Math.min(1,soma/num(d.meta))*100)+'%)</div>';}
     if(d.status==='encerrado'&&d.vencedor)h+='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--p);font-size:13px;">🏁 Vencedor: <b>'+esc(d.vencedor.nome)+'</b> com '+fmt(d.vencedor.total)+'.'+(d.premio?' Prêmio: '+esc(d.premio)+'.':'')+'</div>';
-    else if(lider&&e==='ativo')h+='<div style="margin-top:10px;font-size:12px;color:var(--tm);">Na frente agora: <b style="color:var(--t);">'+esc(lider.nome)+'</b> com '+fmt(lider.total)+'.</div>';
+    else if(lider&&e==='ativo')h+='<div style="margin-top:10px;font-size:12px;color:var(--tm);">Na frente agora: <b style="color:var(--t);">'+esc(lider.nome)+'</b> com '+FV(lider.total)+'.</div>';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button onclick="dzZap(\''+d.id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#25D366;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">📲 Mandar placar no WhatsApp</button>';
     if(gestor()){
       h+='<button onclick="dzEditar(\''+d.id+'\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">✏️ Editar</button>';

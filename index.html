@@ -626,6 +626,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
     <div class="sb-nav-item" onclick="aba('agenda',this)"><span class="sb-dot"></span>Agenda</div>
     <div class="sb-nav-item" onclick="aba('comissao',this)"><span class="sb-dot"></span>Projeção</div>
     <div class="sb-nav-item" onclick="aba('parciais',this)"><span class="sb-dot"></span>Parciais</div>
+    <div class="sb-nav-item" onclick="aba('desafios',this)"><span class="sb-dot"></span>Desafios</div>
   </nav>
   <div class="sb-footer" style="flex-wrap:wrap;">
     <button id="theme-toggle" onclick="alternarTema()" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);cursor:pointer;margin-bottom:8px;color:var(--t);font-size:12px;font-weight:600;transition:all 0.2s;" title="Alternar tema claro/escuro">
@@ -1663,6 +1664,12 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
       </div>
     </div>
   </div><!-- /page-content -->
+</div>
+<div id="tab-desafios" class="tp" style="display:none;">
+    <div class="topbar"><div class="topbar-title">Desafios</div><div class="topbar-sub">Competições do time com placar automático</div></div>
+  <div class="page-content">
+    <div id="dz-root"></div>
+  </div>
 </div>
 <div id="tab-apresentacao" class="tp" style="display:none;">
     <div class="topbar"><div class="topbar-title">Apresentação</div><div class="topbar-sub">Mostre ao cliente quem somos e a administradora</div></div>
@@ -3854,6 +3861,7 @@ if(id==='historico')hRender();
   if(id==='scripts')renderScripts();
   if(id==='proposta')renderProposta();
   if(id==='apresentacao')apresRender();
+  if(id==='desafios')desafiosRender();
   if(id==='hall')renderHall();
   if(id==='estudos')estVoltarGrid();
   if(id==='equipe')renderEquipe();
@@ -3972,7 +3980,8 @@ var FUNIL=[
   {id:'equipe',label:'Equipe',icon:ICONE_BASE+'Trophy/3D/trophy_3d.png'},
   {id:'agenda',label:'Agenda',icon:ICONE_BASE+'Calendar/3D/calendar_3d.png'},
   {id:'comissao',label:'Projeção',icon:ICONE_BASE+'Money bag/3D/money_bag_3d.png'},
-  {id:'parciais',label:'Parciais',icon:ICONE_BASE+'Bar chart/3D/bar_chart_3d.png'}
+  {id:'parciais',label:'Parciais',icon:ICONE_BASE+'Bar chart/3D/bar_chart_3d.png'},
+  {id:'desafios',label:'Desafios',icon:ICONE_BASE+'Trophy/3D/trophy_3d.png'}
 ];
 function _hallDiaChave(){
   var d=new Date();
@@ -9958,6 +9967,200 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var m=rest.match(/(?:r\$\s*)?(\d[\d.,]*\s*(?:mil\b|k\b)?)/i);if(m){var c=money(m[1]);if(c&&c>=5000)r.credito=fmt(c);}}});}
     return r;
   };
+})();
+</script>
+
+<script>
+// ===== DESAFIOS: campanhas e competições do time, com placar automático a partir das parciais =====
+(function(){
+  var METR={campanha:'Campanhas',dados:'Fichas',aprovacoes:'Aprovações',contratos:'Contratos',vendas:'Vendas (upgrade vale 75%)',manual:'Pontos lançados pelo gestor'};
+  var st={itens:[],membros:[],linhas:{},ok:false,form:null,carregando:false,aberto:{}};
+  function num(x){return parseFloat(x)||0;}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function fmt(n){return (Math.round(n*100)/100).toString().replace('.',',');}
+  function br(d){return d?d.split('-').reverse().join('/'):'';}
+  function hoje(){return _parcISO(new Date());}
+  function meuUID(){return (typeof _currentUID!=='undefined'&&_currentUID)||'';}
+  function gestor(){return typeof _isGestorDoTime==='function'&&_isGestorDoTime(meuUID());}
+  function ref(){return db.collection('config').doc('desafios_'+_timeAtual);}
+  function nomeDe(uid){var n=uid;st.membros.forEach(function(m){if(m.uid===uid)n=m.nome;});return n;}
+  function prim(n){return String(n||'').split(' ')[0];}
+  function val(r,m){return m==='vendas'?num(r.vendas)+0.75*num(r.upgrade):num(r[m]);}
+  function persistir(msg){
+    return ref().set({timeId:_timeAtual,itens:st.itens}).then(function(){if(msg)toast(msg);}).catch(function(e){toast('Erro ao salvar: '+e.message,'#c0392b');});
+  }
+  function carregar(cb){
+    st.carregando=true;
+    Promise.all([ref().get(),db.collection('config').doc('roster_'+_timeAtual).get(),db.collection('parciais').where('timeId','==',_timeAtual).get()]).then(function(r){
+      st.itens=(r[0].exists&&r[0].data().itens)||[];
+      var mem=(r[1].exists&&r[1].data().membros)||[];
+      if(!mem.length&&typeof _parcMembros!=='undefined')mem=_parcMembros;
+      st.membros=mem.map(function(m){return {uid:m.uid,nome:m.nome};});
+      var ordem={'17h30':3,'15h':2,'12h':1},L={};
+      r[2].forEach(function(doc){
+        var d=doc.data();if(!d.date||!d.dados)return;var o=ordem[d.period]||4;
+        Object.keys(d.dados).forEach(function(uid){
+          var row=d.dados[uid];if(!row||(row.status&&row.status!=='presente'))return;
+          var k=d.date+'|'+uid;if(!L[k]||o>L[k].o)L[k]={o:o,date:d.date,uid:uid,r:row};
+        });
+      });
+      st.linhas=L;st.ok=true;st.carregando=false;cb&&cb();
+    }).catch(function(e){st.carregando=false;var h=document.getElementById('dz-root');if(h)h.innerHTML='<div class="fc"><div style="padding:18px;color:#dc2626;font-size:12px;">⚠️ Não foi possível carregar os desafios.<br><span style="color:var(--tm);">'+esc(e.message)+'</span></div></div>';});
+  }
+  function totalUID(d,uid){
+    if(d.metrica==='manual')return num((d.manual||{})[uid]);
+    var t=0;Object.keys(st.linhas).forEach(function(k){var x=st.linhas[k];if(x.uid===uid&&x.date>=d.inicio&&x.date<=d.fim)t+=val(x.r,d.metrica);});return t;
+  }
+  function placar(d){
+    var out=[];
+    if(d.modo==='times'){
+      (d.equipes||[]).forEach(function(e,i){
+        var mem=(e.membros||[]).map(function(u){return {uid:u,nome:nomeDe(u),total:totalUID(d,u)};});
+        var tot=d.metrica==='manual'?num((d.manual||{})['e'+i]):mem.reduce(function(s,m){return s+m.total;},0);
+        mem.sort(function(a,b){return b.total-a.total;});
+        out.push({key:'e'+i,nome:e.nome,total:tot,membros:mem});
+      });
+    }else{
+      (d.participantes||[]).forEach(function(u){out.push({key:u,uid:u,nome:nomeDe(u),total:totalUID(d,u)});});
+    }
+    out.sort(function(a,b){return b.total-a.total;});
+    var pos=0,ult=null;out.forEach(function(x,i){if(ult===null||x.total!==ult){pos=i+1;ult=x.total;}x.pos=pos;});
+    return out;
+  }
+  function diasRest(d){var a=new Date(hoje()+'T12:00:00'),b=new Date(d.fim+'T12:00:00');return Math.round((b-a)/864e5);}
+  function estado(d){
+    if(d.status==='encerrado')return 'encerrado';
+    var h=hoje();if(h<d.inicio)return 'futuro';if(h>d.fim)return 'vencido';return 'ativo';
+  }
+  var MED=['🥇','🥈','🥉'];
+  function cardHTML(d){
+    var P=placar(d),e=estado(d),max=Math.max.apply(null,P.map(function(x){return x.total;}).concat([d.meta?num(d.meta):0,1]));
+    var lider=P.length&&P[0].total>0?P[0]:null;
+    var tag=e==='ativo'?'<span style="background:#16a34a;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;">EM ANDAMENTO</span>':e==='futuro'?'<span style="background:#6366f1;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;">COMEÇA EM '+br(d.inicio).slice(0,5)+'</span>':e==='vencido'?'<span style="background:#f59e0b;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;">PRAZO ENCERRADO</span>':'<span style="background:#64748b;color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;">FINALIZADO</span>';
+    var h='<div class="fc" style="margin-bottom:12px;"><div style="padding:14px 16px;">';
+    h+='<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;"><div style="font-size:16px;font-weight:900;">'+(d.modo==='times'?'⚔️ ':(d.participantes||[]).length===2?'🥊 ':'🏆 ')+esc(d.titulo)+'</div>'+tag+'</div>';
+    h+='<div style="margin-top:4px;font-size:12px;color:var(--tm);">'+br(d.inicio)+' a '+br(d.fim)+(e==='ativo'?' · '+(diasRest(d)===0?'último dia':'faltam '+diasRest(d)+' dia'+(diasRest(d)>1?'s':'')):'')+' · conta: <b>'+esc(METR[d.metrica]||d.metrica)+'</b>'+(d.meta?' · meta '+fmt(num(d.meta)):'')+'</div>';
+    if(d.premio)h+='<div style="margin-top:6px;font-size:13px;">🎁 <b>'+esc(d.premio)+'</b></div>';
+    if(d.descricao)h+='<div style="margin-top:6px;font-size:12.5px;color:var(--t);white-space:pre-wrap;line-height:1.5;">'+esc(d.descricao)+'</div>';
+    h+='<div style="margin-top:12px;">';
+    var meu=meuUID();
+    P.forEach(function(x,i){
+      var sou=x.uid===meu||(x.membros||[]).some(function(m){return m.uid===meu;});
+      var pct=Math.round(Math.min(1,x.total/max)*100);
+      h+='<div style="margin:6px 0;padding:8px 10px;border-radius:10px;'+(sou?'background:var(--p);border:1px solid var(--v);':'border:1px solid var(--cb);')+'">';
+      h+='<div style="display:flex;align-items:center;gap:8px;"><div style="width:26px;text-align:center;font-size:15px;">'+(x.total>0&&x.pos<=3?MED[x.pos-1]:x.pos+'º')+'</div><div style="flex:1;font-weight:700;font-size:13.5px;">'+esc(x.nome)+(sou?' <span style="font-size:10px;color:var(--v);">(você)</span>':'')+'</div>';
+      if(d.metrica==='manual'&&gestor()&&d.status!=='encerrado')h+='<input type="number" step="any" value="'+(num((d.manual||{})[x.key])||'')+'" placeholder="0" onchange="dzManual(\''+d.id+'\',\''+x.key+'\',this.value)" style="width:70px;padding:5px;border-radius:7px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);text-align:right;font-weight:800;"/>';
+      else h+='<div style="font-size:18px;font-weight:900;">'+fmt(x.total)+'</div>';
+      h+='</div><div style="margin-top:6px;height:7px;border-radius:4px;background:var(--cb);overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:'+(x.pos===1&&x.total>0?'#16a34a':'var(--v)')+';"></div></div>';
+      if(x.membros&&x.membros.length&&d.metrica!=='manual')h+='<div style="margin-top:6px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome))+' <b style="color:var(--t);">'+fmt(m.total)+'</b>';}).join(' · ')+'</div>';
+      else if(x.membros&&x.membros.length)h+='<div style="margin-top:6px;font-size:11.5px;color:var(--tm);">'+x.membros.map(function(m){return esc(prim(m.nome));}).join(' · ')+'</div>';
+      h+='</div>';
+    });
+    if(!P.length)h+='<div style="font-size:12px;color:var(--tm);">Nenhum participante definido.</div>';
+    h+='</div>';
+    if(d.meta&&d.modo==='times'){var soma=P.reduce(function(s,x){return s+x.total;},0);h+='<div style="margin-top:8px;font-size:12px;">Meta conjunta: <b>'+fmt(soma)+'</b> de '+fmt(num(d.meta))+' ('+Math.round(Math.min(1,soma/num(d.meta))*100)+'%)</div>';}
+    if(d.status==='encerrado'&&d.vencedor)h+='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--p);font-size:13px;">🏁 Vencedor: <b>'+esc(d.vencedor.nome)+'</b> com '+fmt(d.vencedor.total)+'.'+(d.premio?' Prêmio: '+esc(d.premio)+'.':'')+'</div>';
+    else if(lider&&e==='ativo')h+='<div style="margin-top:10px;font-size:12px;color:var(--tm);">Na frente agora: <b style="color:var(--t);">'+esc(lider.nome)+'</b> com '+fmt(lider.total)+'.</div>';
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button onclick="dzZap(\''+d.id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#25D366;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">📲 Mandar placar no WhatsApp</button>';
+    if(gestor()){
+      h+='<button onclick="dzEditar(\''+d.id+'\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">✏️ Editar</button>';
+      h+=d.status==='encerrado'?'<button onclick="dzStatus(\''+d.id+'\',\'ativo\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">↩️ Reabrir</button>':'<button onclick="dzStatus(\''+d.id+'\',\'encerrado\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">🏁 Encerrar e declarar vencedor</button>';
+      h+='<button onclick="dzExcluir(\''+d.id+'\')" style="padding:9px 12px;border-radius:9px;border:1.5px solid #dc2626;background:transparent;color:#dc2626;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px;">🗑</button>';
+    }
+    h+='</div></div></div>';return h;
+  }
+  function formHTML(){
+    var f=st.form;if(!f)return '';
+    var h='<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">'+(f.id?'✏️ ':'➕ ')+'</span>'+(f.id?'Editar desafio':'Novo desafio')+'</div><div class="fg">';
+    h+='<div class="fi fw"><label>Nome do desafio</label><input type="text" id="dz-titulo" placeholder="Ex.: Corrida das campanhas" value="'+esc(f.titulo)+'"/></div>';
+    h+='<div class="fi fw"><label>Regras / descrição</label><textarea id="dz-desc" rows="3" placeholder="Como funciona, o que vale, regras de desempate...">'+esc(f.descricao)+'</textarea></div>';
+    h+='<div class="fi"><label>Tipo</label><select id="dz-modo" onchange="dzTrocaModo()"><option value="individual"'+(f.modo==='individual'?' selected':'')+'>Individual (ranking ou duelo)</option><option value="times"'+(f.modo==='times'?' selected':'')+'>Entre times</option></select></div>';
+    h+='<div class="fi"><label>O que conta pontos</label><select id="dz-metrica">'+Object.keys(METR).map(function(k){return '<option value="'+k+'"'+(f.metrica===k?' selected':'')+'>'+esc(METR[k])+'</option>';}).join('')+'</select></div>';
+    h+='<div class="fi"><label>Início</label><input type="date" id="dz-ini" value="'+esc(f.inicio)+'"/></div><div class="fi"><label>Fim</label><input type="date" id="dz-fim" value="'+esc(f.fim)+'"/></div>';
+    h+='<div class="fi"><label>Meta (opcional)</label><input type="number" id="dz-meta" placeholder="Ex.: 100" value="'+esc(f.meta||'')+'"/></div><div class="fi"><label>Prêmio</label><input type="text" id="dz-premio" placeholder="Ex.: R$ 500 ou um jantar" value="'+esc(f.premio)+'"/></div>';
+    h+='</div><div id="dz-part" style="padding:0 16px 8px;">'+partHTML()+'</div>';
+    h+='<div class="aa"><button onclick="dzSalvar()" style="flex:1;padding:13px;border-radius:10px;border:none;background:var(--v);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;">💾 Salvar desafio</button><button onclick="dzCancelar()" style="padding:13px 18px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;">Cancelar</button></div></div>';
+    return h;
+  }
+  function partHTML(){
+    var f=st.form,h='';
+    if(f.modo==='times'){
+      var eq=f.equipes;
+      h+='<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Times (escolha o time de cada pessoa)</div>';
+      h+='<div style="display:flex;gap:6px;margin-bottom:8px;">'+eq.map(function(e,i){return '<input type="text" id="dz-eqn-'+i+'" value="'+esc(e.nome)+'" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);font-weight:700;"/>';}).join('')+'<button onclick="dzMaisTime()" title="Adicionar time" style="padding:0 12px;border-radius:8px;border:1.5px solid var(--cb);background:transparent;color:var(--t);cursor:pointer;">+</button></div>';
+      st.membros.forEach(function(m){
+        var at=-1;eq.forEach(function(e,i){if((e.membros||[]).indexOf(m.uid)>-1)at=i;});
+        h+='<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--cb);"><div style="flex:1;font-size:13px;">'+esc(m.nome)+'</div><select id="dz-eqm-'+esc(m.uid)+'" style="padding:6px;border-radius:8px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);"><option value="-1">fora</option>'+eq.map(function(e,i){return '<option value="'+i+'"'+(at===i?' selected':'')+'>'+esc(e.nome||('Time '+(i+1)))+'</option>';}).join('')+'</select></div>';
+      });
+    }else{
+      h+='<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Participantes <button onclick="dzTodos()" style="margin-left:8px;border:1px solid var(--cb);background:transparent;color:var(--t);border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer;">marcar todos</button> <span style="font-weight:400;color:var(--tm);">(marque 2 para um duelo)</span></div>';
+      st.membros.forEach(function(m){h+='<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--cb);font-size:13px;cursor:pointer;"><input type="checkbox" class="dz-pt" value="'+esc(m.uid)+'"'+((f.participantes||[]).indexOf(m.uid)>-1?' checked':'')+'/> '+esc(m.nome)+'</label>';});
+    }
+    if(!st.membros.length)h+='<div style="font-size:12px;color:var(--tm);">Ainda não há membros no time. Abra a aba Parciais uma vez para montar a lista.</div>';
+    return h;
+  }
+  function lerForm(){
+    var f=st.form,g=function(i){var e=document.getElementById(i);return e?e.value:'';};
+    f.titulo=g('dz-titulo').trim();f.descricao=g('dz-desc').trim();f.modo=g('dz-modo')||f.modo;f.metrica=g('dz-metrica')||f.metrica;
+    f.inicio=g('dz-ini');f.fim=g('dz-fim');f.meta=g('dz-meta');f.premio=g('dz-premio').trim();
+    if(f.modo==='times'&&document.getElementById('dz-eqn-0')){
+      f.equipes.forEach(function(e,i){e.nome=g('dz-eqn-'+i).trim()||('Time '+(i+1));e.membros=[];});
+      st.membros.forEach(function(m){var v=parseInt(g('dz-eqm-'+m.uid));if(v>=0&&f.equipes[v])f.equipes[v].membros.push(m.uid);});
+    }else if(f.modo==='individual'&&document.querySelector('.dz-pt')){
+      f.participantes=[].map.call(document.querySelectorAll('.dz-pt:checked'),function(c){return c.value;});
+    }
+  }
+  function novoForm(){var h=hoje(),fim=new Date();fim.setDate(fim.getDate()+6);return {id:'',titulo:'',descricao:'',modo:'individual',metrica:'campanha',inicio:h,fim:_parcISO(fim),meta:'',premio:'',participantes:[],equipes:[{nome:'Time A',membros:[]},{nome:'Time B',membros:[]}]};}
+  window.dzNovo=function(){st.form=novoForm();desafiosRender(true);};
+  window.dzCancelar=function(){st.form=null;desafiosRender(true);};
+  window.dzTrocaModo=function(){lerForm();var p=document.getElementById('dz-part');if(p)p.innerHTML=partHTML();};
+  window.dzMaisTime=function(){lerForm();var n=st.form.equipes.length;if(n>=6){toast('Máximo de 6 times');return;}st.form.equipes.push({nome:'Time '+String.fromCharCode(65+n),membros:[]});document.getElementById('dz-part').innerHTML=partHTML();};
+  window.dzTodos=function(){document.querySelectorAll('.dz-pt').forEach(function(c){c.checked=true;});};
+  window.dzEditar=function(id){var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;st.form=JSON.parse(JSON.stringify(d));if(!st.form.equipes||!st.form.equipes.length)st.form.equipes=[{nome:'Time A',membros:[]},{nome:'Time B',membros:[]}];if(!st.form.participantes)st.form.participantes=[];desafiosRender(true);window.scrollTo(0,0);};
+  window.dzSalvar=function(){
+    lerForm();var f=st.form;
+    if(!f.titulo){toast('Dê um nome ao desafio','#c0392b');return;}
+    if(!f.inicio||!f.fim||f.fim<f.inicio){toast('Confira as datas: o fim não pode ser antes do início','#c0392b');return;}
+    if(f.modo==='times'){var ok=f.equipes.filter(function(e){return (e.membros||[]).length;});if(ok.length<2){toast('Coloque pessoas em pelo menos 2 times','#c0392b');return;}f.equipes=ok;f.participantes=[];}
+    else{if((f.participantes||[]).length<2){toast('Marque pelo menos 2 participantes','#c0392b');return;}f.equipes=[];}
+    var d=JSON.parse(JSON.stringify(f));d.meta=d.meta?num(d.meta):'';
+    if(!d.id){d.id='d'+Date.now();d.status='ativo';d.criadoPor=meuUID();d.criadoEm=hoje();d.manual={};st.itens.unshift(d);}
+    else st.itens=st.itens.map(function(x){return x.id===d.id?Object.assign({},x,d):x;});
+    st.form=null;persistir('✅ Desafio salvo').then(function(){desafiosRender(true);});
+  };
+  window.dzManual=function(id,key,v){var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;d.manual=d.manual||{};d.manual[key]=num(v);persistir().then(function(){desafiosRender(true);});};
+  window.dzStatus=function(id,s){
+    var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;
+    d.status=s;
+    if(s==='encerrado'){var P=placar(d);if(P.length&&P[0].total>0){var emp=P.filter(function(x){return x.total===P[0].total;});d.vencedor={nome:emp.map(function(x){return x.nome;}).join(' e '),total:P[0].total};}else d.vencedor={nome:'sem vencedor (ninguém pontuou)',total:0};d.encerradoEm=hoje();}
+    else{delete d.vencedor;delete d.encerradoEm;}
+    persistir(s==='encerrado'?'🏁 Desafio encerrado':'Desafio reaberto').then(function(){desafiosRender(true);});
+  };
+  window.dzExcluir=function(id){if(!confirm('Excluir este desafio? Isso não tem volta.'))return;st.itens=st.itens.filter(function(x){return x.id!==id;});persistir('Desafio excluído').then(function(){desafiosRender(true);});};
+  window.dzZap=function(id){
+    var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;var P=placar(d),e=estado(d);
+    var t='🏆 *'+d.titulo+'*\n📅 '+br(d.inicio)+' a '+br(d.fim)+(e==='ativo'?(diasRest(d)===0?' (último dia!)':' · faltam '+diasRest(d)+' dia'+(diasRest(d)>1?'s':'')):'')+'\n🎯 Conta: '+(METR[d.metrica]||d.metrica)+(d.premio?'\n🎁 Prêmio: '+d.premio:'')+'\n\n*PLACAR'+(d.status==='encerrado'?' FINAL':' ATÉ AGORA')+'*\n';
+    P.forEach(function(x){t+=(x.total>0&&x.pos<=3?MED[x.pos-1]:x.pos+'º')+' '+x.nome+' — '+fmt(x.total)+'\n';});
+    if(d.status==='encerrado'&&d.vencedor)t+='\n🏁 Vencedor: *'+d.vencedor.nome+'*';
+    else t+='\nBora! Lance sua parcial todo dia no Red Sea para o placar andar 💪';
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+  };
+  window.desafiosRender=function(semRecarregar){
+    var host=document.getElementById('dz-root');if(!host)return;
+    if(!st.ok&&!st.carregando&&!semRecarregar){host.innerHTML='<div class="fc"><div style="padding:18px;color:var(--tm);font-size:13px;">Carregando desafios...</div></div>';carregar(function(){desafiosRender(true);});return;}
+    if(semRecarregar===true||st.ok){
+      var at=[],fut=[],fim=[];
+      st.itens.forEach(function(d){var e=estado(d);(e==='encerrado'?fim:e==='futuro'?fut:at).push(d);});
+      var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'+(gestor()?'<button onclick="dzNovo()" style="padding:11px 16px;border-radius:10px;border:none;background:var(--v);color:#fff;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;">➕ Novo desafio</button>':'')+'<button onclick="dzAtualizar()" style="padding:11px 14px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">🔄 Atualizar placar</button></div>';
+      h+=formHTML();
+      if(!st.itens.length)h+='<div class="fc"><div style="padding:22px;text-align:center;color:var(--tm);font-size:13px;line-height:1.6;">Nenhum desafio criado ainda.<br>'+(gestor()?'Toque em <b>➕ Novo desafio</b> para criar o primeiro: escolha quem participa, o que vale ponto e o prazo. O placar se atualiza sozinho com as parciais.':'Assim que o gestor criar um desafio, ele aparece aqui com o placar ao vivo.')+'</div></div>';
+      if(at.length)h+='<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin:6px 2px;">Em andamento</div>'+at.map(cardHTML).join('');
+      if(fut.length)h+='<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:var(--tm);text-transform:uppercase;margin:10px 2px 6px;">Programados</div>'+fut.map(cardHTML).join('');
+      if(fim.length)h+='<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--tm);text-transform:uppercase;letter-spacing:1px;padding:6px 2px;">Finalizados ('+fim.length+')</summary>'+fim.map(cardHTML).join('')+'</details>';
+      host.innerHTML=h;
+    }
+  };
+  window.dzAtualizar=function(){st.ok=false;desafiosRender();};
 })();
 </script>
 

@@ -10400,18 +10400,26 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     if(!cliente||!data||!hora){toast('⚠️ Preencha cliente, data e horário','#c0392b');return;}
     if(!au&&!cu){toast('⚠️ Escolha o analista e/ou o consultor da lista do time','#c0392b');return;}
     var para=[];[au,cu].forEach(function(u){if(u&&para.indexOf(u)<0)para.push(u);});
-    var id='ag_'+_timeAtual+'_'+hash(cliente.toLowerCase()+'|'+data+'|'+hora+'|'+(au||'')+'|'+(cu||''));
+    var id='ag_'+_timeAtual+'_'+hash(cliente.toLowerCase()+'|'+(au||'')+'|'+(cu||''));
     var doc={timeId:chaveTime(),tipo:'agendamento',date:data,hora:hora,cliente:cliente,modelo:modelo||'',
       analista:{uid:au,nome:v('agd_analista')},consultor:{uid:cu,nome:v('agd_consultor')},para:para,antes:parseInt(document.getElementById('agd_antes').value)||0,
       criadoPor:meuUID(),atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()};
     var s=document.getElementById('agd-equipe-status');if(s)s.textContent='Enviando...';
     var docPlano={date:data,hora:hora,cliente:cliente,modelo:modelo||'',analista:doc.analista,consultor:doc.consultor,para:para,antes:doc.antes,criadoPor:meuUID()};
-    var falhasCx=[];
-    var caixas=para.filter(function(u){return u!==meuUID();}).map(function(u){var o={agendaRecebida:{}};o.agendaRecebida[id]=docPlano;return db.collection('usuarios').doc(u).set(o,{merge:true}).catch(function(e){falhasCx.push(e.message);});});
-    Promise.all(caixas);
+    var outros=para.filter(function(u){return u!==meuUID();});
+    var relatorio=Promise.all(outros.map(function(u){
+      var m=(st.membros||[]).filter(function(x){return x.uid===u;})[0],nome=m?m.nome:u,upd={};upd['agendaRecebida.'+id]=docPlano;
+      return db.collection('usuarios').doc(u).get().then(function(ud){
+        if(!ud.exists)return '❌ <b>'+esc(nome)+'</b>: perfil não encontrado no sistema (o cadastro dele está com outro login).';
+        var v=ud.data().agendaVersao;
+        return db.collection('usuarios').doc(u).update(upd).then(function(){
+          return v?'✅ <b>'+esc(nome)+'</b>: enviado. Já usa a versão nova e recebe ao abrir/atualizar o Red Sea.':'✅ <b>'+esc(nome)+'</b>: enviado, mas ele <b>ainda não abriu a versão nova</b> do Red Sea. Peça para dar Ctrl+Shift+R.';
+        });
+      }).catch(function(e){return '❌ <b>'+esc(nome)+'</b>: não consegui entregar ('+esc(e.message)+').';});
+    }));
     colecao().doc(id).set(doc).then(function(){
-      toast('✅ Agendado! Entrou na agenda de '+para.length+' pessoa'+(para.length>1?'s':''));
-      if(s)s.innerHTML='✅ Enviado para a agenda de '+para.map(function(u){var m=(st.membros||[]).filter(function(x){return x.uid===u;})[0];return esc(m?m.nome:u);}).join(' e ')+'. Quem estiver com o Red Sea aberto recebe em até 1–2 minutos.';
+      toast('✅ Agendado!');
+      relatorio.then(function(linhas){if(s)s.innerHTML=(linhas.length?linhas.join('<br>'):'✅ Agendado na sua agenda.')+'<br><span style="color:var(--tm);">Quem estiver com o Red Sea aberto recebe em até 1–2 minutos.</span>';});
       importar();
     }).catch(function(e){
       if(s)s.innerHTML='<span style="color:#dc2626;">❌ Não consegui enviar para a agenda da equipe: '+esc(e.message)+'</span>';toast('❌ Erro ao agendar: '+e.message,'#c0392b');
@@ -10421,6 +10429,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   var ultimoErro='';
   function importar(manual){
     var uid=meuUID();if(!uid||!_timeAtual)return;
+    carimbar();
     var erros=[];
     Promise.all([
       colecao().where('timeId','==',chaveTime()).get().catch(function(e){erros.push('agenda: '+e.message);return null;}),
@@ -10455,6 +10464,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     });
   }
   window.agdBuscar=function(){importar(true);};
+  var carimbado='';
+  function carimbar(){var u=meuUID();if(!u||carimbado===u)return;carimbado=u;db.collection('usuarios').doc(u).set({agendaVersao:'2',agendaVistoEm:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(function(){});}
   window.agdImportar=importar;
   var iniOrig=window._agIniciarLembretes;
   window._agIniciarLembretes=function(){iniOrig();setTimeout(importar,2500);if(window._agdImp)clearInterval(window._agdImp);window._agdImp=setInterval(importar,90000);};

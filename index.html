@@ -4512,9 +4512,11 @@ function _agdDesenharNovo(canvas){
   ctx.textBaseline='alphabetic';
   function ls(x){try{ctx.letterSpacing=x;}catch(e){}}
   ctx.textAlign='left';
-  ls('-1px');ctx.fillStyle=tx;ctx.font='700 30px '+D;ctx.fillText('Red Sea',80,108);
-  var w1=ctx.measureText('Red Sea ').width;
-  ctx.fillStyle=gr;ctx.fillText('Digital',80+w1,108);
+  var _lg=document.querySelector('.sb-logo img'),_lx=80;
+  try{if(_lg){ctx.drawImage(_lg,80,66,60,60);_lx=154;}}catch(e){_lx=80;}
+  ls('-1px');ctx.fillStyle=tx;ctx.font='700 38px '+D;ctx.fillText('RS',_lx,110);
+  var w1=ctx.measureText('RS').width;
+  ctx.fillStyle=gr;ctx.fillText('D',_lx+w1,110);
   ls('0px');ctx.textAlign='right';ctx.fillStyle=mu;ctx.font='600 24px '+B;ctx.fillText('Análise agendada',W-80,106);
   ctx.textAlign='left';
   var N=_LN(),modelo=v('agd_modelo');

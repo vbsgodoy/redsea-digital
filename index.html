@@ -6591,7 +6591,7 @@ function _sinalLink(){
   [['n','sinal_nome'],['v','sinal_valor'],['d2','sinal_data2'],['v2','sinal_valor2'],['c','sinal_cons'],['w','sinal_wcons']].forEach(function(x){
     var t=val(x[1]);if(t)p.set(x[0],t);
   });
-  try{p.set('a',_LN().adm);}catch(e){}
+  try{p.set('a',_LN().adm);p.set('m',_LN().marca);}catch(e){}
   var u=new URL('sinal.html',location.href);
   u.search='';u.hash=p.toString();
   return u.href;

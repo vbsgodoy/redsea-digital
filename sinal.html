@@ -4,60 +4,82 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0B1220">
+<meta name="theme-color" content="#0A0F1A" id="tc">
 <title>Pagamento do sinal | Digital Consórcio</title>
 <style>
-:root{--bg:#0B1220;--card:#111E32;--bd:#1E2D4A;--v:#1D9E75;--vl:#5DCAA5;--t:#E2F0EC;--tm:#94A3B8;--warn:#f59e0b;}
+:root{--bg:#090D16;--card:#101827;--bd:#1F2A3F;--ac:#1D9E75;--ac2:#5DCAA5;--g1:#0b5d4b;--g2:#06222b;--t:#EAF1F6;--tm:#93A1B5;--ontxt:#fff;}
+body.m-bmw{--ac:#2F80ED;--ac2:#8CC0FF;--g1:#0B3A78;--g2:#06101F;--bg:#070B14;}
+body.m-kw{--ac:#6BBE45;--ac2:#B5E88F;--g1:#1E4D12;--g2:#0A1206;--bg:#080C07;}
+body.m-vw{--ac:#14A3E6;--ac2:#8AD6FF;--g1:#052B5E;--g2:#040D1F;--bg:#050A16;}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.55;min-height:100vh;}
-.wrap{max-width:520px;margin:0 auto;padding:0 16px 40px;}
-header{padding:22px 0 10px;text-align:center;}
-.brand{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--vl);text-transform:uppercase;}
-h1{font-size:22px;margin-top:8px;line-height:1.25;}
-.sub{color:var(--tm);font-size:14px;margin-top:6px;}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-top:14px;}
-.lbl{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--vl);margin-bottom:6px;}
-.big{font-size:32px;font-weight:800;color:var(--v);}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--bd);font-size:14px;}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px 48px;}
+.hero{position:relative;overflow:hidden;margin:0 -16px;padding:26px 24px 70px;background:linear-gradient(160deg,var(--g1),var(--g2) 75%);border-radius:0 0 30px 30px;}
+.hero:before,.hero:after{content:"";position:absolute;border:2px solid rgba(255,255,255,.07);border-radius:50%;}
+.hero:before{width:320px;height:320px;right:-120px;top:-110px;}
+.hero:after{width:200px;height:200px;right:-50px;top:-40px;}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;}
+.brand{font-size:11px;font-weight:800;letter-spacing:2.5px;color:var(--ac2);text-transform:uppercase;}
+.adm{font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(4px);}
+.mk{position:relative;z-index:1;margin-top:26px;font-size:12px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.65);text-transform:uppercase;}
+.mname{position:relative;z-index:1;font-size:46px;line-height:1;font-weight:900;letter-spacing:-1.5px;margin-top:6px;color:#fff;}
+.mname i{font-style:normal;color:var(--ac2);}
+h1{position:relative;z-index:1;font-size:17px;font-weight:600;margin-top:14px;color:rgba(255,255,255,.88);line-height:1.35;}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-top:14px;}
+.lift{margin-top:-46px;position:relative;z-index:2;box-shadow:0 14px 40px rgba(0,0,0,.45);}
+.lbl{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--ac2);margin-bottom:8px;}
+.big{font-size:40px;font-weight:900;letter-spacing:-1px;color:#fff;line-height:1.05;}
+.big small{font-size:18px;font-weight:700;color:var(--tm);margin-right:6px;letter-spacing:0;}
+.pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--ac) 20%,transparent);color:var(--ac2);}
+.key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:.5px;margin:4px 0 14px;word-break:break-all;background:rgba(255,255,255,.04);border:1px dashed var(--bd);border-radius:14px;padding:14px;text-align:center;}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--bd);font-size:14px;}
 .row:first-of-type{border-top:none;}
 .row span:first-child{color:var(--tm);}
 .row b{text-align:right;}
-.key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:.5px;margin:4px 0 12px;word-break:break-all;}
-button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit;}
-.b1{background:var(--v);color:#fff;}
-.b2{background:#25D366;color:#073b1d;margin-top:10px;}
-.why{border-color:#7a5a12;background:#1b1608;}
+button,.btn{display:block;width:100%;padding:16px;border-radius:14px;border:none;font-size:16px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit;transition:transform .1s,filter .15s;}
+button:active,.btn:active{transform:scale(.98);}
+.b1{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 65%,#000));color:#fff;box-shadow:0 8px 22px color-mix(in srgb,var(--ac) 40%,transparent);}
+.b2{background:#25D366;color:#06371b;margin-top:14px;}
+.why{border-color:#6b4f10;background:linear-gradient(180deg,#1d1709,#141007);}
 .why h2{font-size:16px;margin-bottom:8px;color:#fcd34d;}
-.why p,.why li{font-size:14px;color:#e8dfc4;}
+.why p,.why li{font-size:14px;color:#ece3c8;}
 .why ul{padding-left:18px;margin-top:8px;}
 .why li{margin-top:6px;}
 .steps{counter-reset:s;list-style:none;}
-.steps li{counter-increment:s;position:relative;padding-left:34px;margin-top:10px;font-size:14px;}
-.steps li:before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--v);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;}
-.foot{text-align:center;color:var(--tm);font-size:12px;margin-top:22px;}
+.steps li{counter-increment:s;position:relative;padding-left:40px;margin-top:14px;font-size:14.5px;}
+.steps li:before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.foot{text-align:center;color:var(--tm);font-size:12px;margin-top:24px;}
 .hide{display:none;}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d3b2e;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d3b2e;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5);}
 .toast.on{opacity:1;}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="brand">Digital Consórcio</div>
+  <div class="hero">
+    <div class="top"><div class="brand">Digital Consórcio</div><div class="adm" id="adm-badge">Plano Inteligente</div></div>
+    <div class="mk" id="mk">Consórcio</div>
+    <div class="mname" id="mname">Plano <i>Inteligente</i></div>
     <h1 id="titulo">Pagamento do sinal</h1>
-    <p class="sub">Instruções para iniciar o seu processo</p>
-  </header>
+  </div>
 
-  <div class="card" id="c-valor">
+  <div class="card lift" id="c-valor">
     <div class="lbl">1ª parcela · Sinal</div>
     <div class="big" id="valor">—</div>
+    <span class="pill">Pague somente para a Digital</span>
   </div>
 
   <div class="card">
     <div class="lbl">Pague para (Pix · chave CNPJ)</div>
     <div class="key" id="cnpj">52.197.309/0001-17</div>
     <div class="row"><span>Favorecido</span><b>Digital Consorcio LTDA</b></div>
-    <button class="b1" id="btn-copiar" type="button" style="margin-top:12px;">Copiar chave Pix (CNPJ)</button>
+    <button class="b1" id="btn-copiar" type="button" style="margin-top:14px;">Copiar chave Pix (CNPJ)</button>
+  </div>
+
+  <div class="card hide" id="c-p2">
+    <div class="lbl">2ª parcela · Agendamento</div>
+    <div class="row" id="r-d2"><span>Data</span><b id="d2"></b></div>
+    <div class="row" id="r-v2"><span>Valor</span><b id="v2"></b></div>
   </div>
 
   <div class="card why">
@@ -67,12 +89,6 @@ button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none
       <li>Se o valor for enviado diretamente <span id="adm-a">à administradora</span>, ela interpreta como <b>pagamento integral</b> e isso gera uma <b>carta de crédito menor</b> do que a prevista.</li>
       <li>Pagando para a Digital, o sinal fica identificado como 1ª parcela e a 2ª parcela segue o agendamento combinado com você.</li>
     </ul>
-  </div>
-
-  <div class="card hide" id="c-p2">
-    <div class="lbl">2ª parcela · Agendamento</div>
-    <div class="row" id="r-d2"><span>Data</span><b id="d2"></b></div>
-    <div class="row" id="r-v2"><span>Valor</span><b id="v2"></b></div>
   </div>
 
   <div class="card">
@@ -95,10 +111,17 @@ button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none
   function g(k){return (p.get(k)||'').trim();}
   function $(id){return document.getElementById(id);}
   var n=g('n'),v=g('v'),d2=g('d2'),v2=g('v2'),c=g('c'),w=g('w').replace(/\D/g,'');
-  var ADM={recon:'à Recon',embracon:'à Embracon',ancora:'à Âncora'};
-  if(ADM[g('a')])$('adm-a').textContent=ADM[g('a')];
-  if(n)$('titulo').textContent='Olá, '+n+'! Pagamento do sinal';
-  if(v)$('valor').textContent='R$ '+v; else $('c-valor').classList.add('hide');
+  var ADM={recon:['à Recon','Recon'],embracon:['à Embracon','Embracon'],ancora:['à Âncora','Âncora']};
+  var a=g('a'),m=g('m');
+  if(!m)m=a==='embracon'?'vw':a==='recon'?'bmw':'gen';
+  if(ADM[a]){$('adm-a').textContent=ADM[a][0];$('adm-badge').textContent='Administradora · '+ADM[a][1];}
+  var MK={bmw:['Consórcio','BMW','m-bmw','#070B14'],kw:['Consórcio','Kawasaki','m-kw','#080C07'],vw:['Consórcio','Volkswagen','m-vw','#060B18'],gen:['Consórcio','Plano <i>Inteligente</i>','','#090D16']};
+  var M=MK[m]||MK.gen;
+  $('mk').textContent=M[0];$('mname').innerHTML=M[1];
+  if(M[2])document.body.classList.add(M[2]);
+  $('tc').setAttribute('content',M[3]);
+  if(n)$('titulo').textContent='Olá, '+n+'! Veja como pagar o seu sinal.';
+  if(v){$('valor').innerHTML='<small>R$</small>'+v.replace(/^R\$\s*/,'');} else $('c-valor').classList.add('hide');
   if(d2||v2){
     $('c-p2').classList.remove('hide');
     if(d2)$('d2').textContent=d2; else $('r-d2').classList.add('hide');
@@ -108,7 +131,7 @@ button,.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none
   if(w.length>=10){
     var num=w.indexOf('55')===0&&w.length>=12?w:'55'+w;
     var msg='Olá'+(c?', '+c:'')+'! Sou '+(n||'cliente')+' e acabei de fazer o pagamento do sinal. Segue o comprovante.';
-    var a=$('btn-wpp');a.href='https://wa.me/'+num+'?text='+encodeURIComponent(msg);a.classList.remove('hide');
+    var b=$('btn-wpp');b.href='https://wa.me/'+num+'?text='+encodeURIComponent(msg);b.classList.remove('hide');
   }
   function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on');},1800);}
   $('btn-copiar').addEventListener('click',function(){

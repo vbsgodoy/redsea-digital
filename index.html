@@ -6593,7 +6593,7 @@ function _sinalLink(){
   });
   try{p.set('a',_LN().adm);p.set('m',_LN().marca);}catch(e){}
   var u=new URL('sinal.html',location.href);
-  u.search='';u.hash=p.toString();
+  u.search='?v=3';u.hash=p.toString();
   return u.href;
 }
 function gerarLinkSinal(){

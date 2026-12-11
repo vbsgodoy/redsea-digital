@@ -7441,7 +7441,9 @@ function pixGerarLinkCliente(){
     var valorRaw=(document.getElementById('pix_valor')||{}).value||'';
     var valor=valorRaw?'R$ '+valorRaw:'';
     var nome=(document.getElementById('pix_nome')||{}).value||'';
+    try{adm=_LN().adm;}catch(e){}
     var obj={c:cod,l:label,a:adm};
+    try{obj.m=_LN().marca;}catch(e){}
     if(valor)obj.v=valor;
     if(nome)obj.n=nome;
     var payload=JSON.stringify(obj);

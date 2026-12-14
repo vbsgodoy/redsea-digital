@@ -1758,6 +1758,18 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
       </div>
     </div>
 
+    <div class="fc">
+      <div class="sh"><div class="si" style="background:var(--v);">💬</div>Mensagem para o cliente encaminhar ao analista</div>
+      <div style="padding:16px 24px 20px;">
+        <div style="font-size:12px;color:var(--tm);margin-bottom:10px;">Mande esta mensagem para o cliente. Ele só encaminha para o analista confirmando a presença. Pode editar o texto antes de copiar.</div>
+        <div id="agd-msg-analista" contenteditable="true" style="font-size:13.5px;line-height:1.8;color:var(--t);white-space:pre-wrap;background:var(--ce);border:1px solid var(--cb);border-radius:8px;padding:14px 16px;min-height:90px;outline:none;">Preencha os dados acima.</div>
+        <div class="aa" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn bs2" onclick="agdCopiarMsgAnalista()">📋 Copiar mensagem</button>
+          <button class="btn bl" onclick="agdZapMsgAnalista()">📲 Enviar ao cliente no WhatsApp</button>
+        </div>
+      </div>
+    </div>
+
     </div><!-- /agd-sub-conf -->
 
     <div id="agd-sub-msg" style="display:none;">
@@ -4647,6 +4659,30 @@ function renderAgendamento(){
   var el=document.getElementById('agd-texto');
   if(el)el.textContent=texto;
   _agdDesenharCard();
+  try{agdMontarMsgAnalista();}catch(e){}
+}
+function agdMontarMsgAnalista(){
+  var el=document.getElementById('agd-msg-analista');if(!el)return;
+  var cli=v('agd_cliente'),an=v('agd_analista'),dr=v('agd_data'),hr=v('agd_hora'),mod=v('agd_modelo');
+  if(!cli&&!an&&!dr&&!hr){el.textContent='Preencha os dados acima.';return;}
+  var quando='';
+  if(dr){var d=new Date(dr+'T12:00:00'),dias=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+    quando=' '+(isNaN(d)?dr.split('-').reverse().join('/'):dias[d.getDay()]+', '+dr.split('-').reverse().join('/'));}
+  var t='Olá'+(an?', '+an.split(' ')[0]:'')+'! Tudo bem? 👋\n\n'+
+    'Sou '+(cli||'o cliente')+' e você fará a minha análise do Plano Inteligente'+(mod?' ('+(_LN().marca==='gen'?'':_LN().marcaNome+' ')+mod+')':'')+
+    (quando||hr?',':'.')+(quando||hr?' marcada para'+quando+(hr?' às '+hr:'')+'.':'')+
+    '\n\nEstou confirmando a minha presença. Estarei com o celular por perto no horário combinado. ✅\n\nObrigado!';
+  el.textContent=t;
+}
+function agdCopiarMsgAnalista(){
+  var el=document.getElementById('agd-msg-analista');if(!el)return;
+  var t=el.innerText;
+  function fb(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Mensagem copiada! 📋');}catch(e){}document.body.removeChild(ta);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Mensagem copiada! 📋');}).catch(fb);else fb();
+}
+function agdZapMsgAnalista(){
+  var el=document.getElementById('agd-msg-analista');if(!el)return;
+  window.open('https://wa.me/?text='+encodeURIComponent(el.innerText),'_blank');
 }
 function copiarTextoAgendamento(){
   var el=document.getElementById('agd-texto');

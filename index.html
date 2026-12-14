@@ -10212,8 +10212,11 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   };
   window.dzPrint=function(id){
     var d=st.itens.filter(function(x){return x.id===id;})[0];if(!d)return;
-    var P=placar(d),W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
-    var din=(d.metrica==='vendas'||d.metrica==='manual')&&num(d.meta)>=1000;
+    window.dzPrintObj(d,placar(d));
+  };
+  window.dzPrintObj=function(d,P){
+    var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+    var din=d.unidade?d.unidade==='R$':((d.metrica==='vendas'||d.metrica==='manual')&&num(d.meta)>=1000);
     var FV=function(n){var t=(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});return din?'R$ '+t:t;};
     var F='-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
     var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#06222b');g.addColorStop(1,'#0b5d4b');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -10223,14 +10226,14 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     function rr(px,py,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(px,py,w,h,r);else x.rect(px,py,w,h);x.fill();}
     function wrap(t,px,py,max,size,w,col,lh,al){x.font=w+' '+size+'px '+F;x.fillStyle=col;x.textAlign=al;var ws=String(t).split(' '),l='',n=0;ws.forEach(function(p){var tt=l?l+' '+p:p;if(x.measureText(tt).width>max&&l){x.fillText(l,px,py+n*lh);n++;l=p;}else l=tt;});x.fillText(l,px,py+n*lh);return n+1;}
     var tit=String(d.titulo||'Desafio').replace(/^[^\wÀ-ÿ"]+/,'');
-    txt('DESAFIO DOS CAMALEÕES',W/2,86,30,'800','#5eead4','center');
+    txt(d.unidade?'DUELO · RED SEA':'DESAFIO DOS CAMALEÕES',W/2,86,30,'800','#5eead4','center');
     var nl=wrap(tit.toUpperCase(),W/2,150,940,56,'900','#ffffff',64,'center');
     var y=150+(nl-1)*64+44;
     txt(br(d.inicio)+' a '+br(d.fim)+(d.meta?'  ·  META '+FV(num(d.meta)):''),W/2,y,28,'600','#a7f3d0','center');y+=26;
     var top=P.slice(0,3),ord=[1,0,2],alt={0:390,1:300,2:235},cor={0:'#facc15',1:'#cbd5e1',2:'#f59e0b'},emo=['🥇','🥈','🥉'];
     var bx=[150,420,690],bw=240,base=y+520;
     if(top.length){
-      ord.forEach(function(k,pi){var p=top[k];if(!p)return;var h=alt[k],xx=bx[pi],yy=base-h;
+      ord.forEach(function(k,pi){var p=top[k];if(!p)return;var h=alt[k],xx=bx[pi]+(top.length===2?135:0),yy=base-h;
         var gr=x.createLinearGradient(0,yy,0,base);gr.addColorStop(0,cor[k]);gr.addColorStop(1,'rgba(255,255,255,.12)');
         x.fillStyle=gr;x.beginPath();if(x.roundRect)x.roundRect(xx,yy,bw,h,[18,18,0,0]);else x.rect(xx,yy,bw,h);x.fill();
         txt(emo[k],xx+bw/2,yy+70,64,'400','#000','center');
@@ -10700,6 +10703,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     });
     if(enc&&d.vencedor)h+='<div style="font-size:13px;margin-top:6px;">🏁 Vencedor: <b>'+esc(d.vencedor)+'</b></div>';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">';
+    h+='<button onclick="dzpPrint(\''+d._id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;font-family:inherit;">🖼️ Gerar print do placar</button>';
     h+='<button onclick="dzpZap(\''+d._id+'\')" style="padding:9px 14px;border-radius:9px;border:none;background:#25D366;color:#06371b;font-weight:800;cursor:pointer;font-family:inherit;">📲 Mandar placar</button>';
     if(!enc)h+='<button onclick="dzpEditar(\''+d._id+'\')" style="padding:9px 14px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;">✏️ Editar</button><button onclick="dzpStatus(\''+d._id+'\',\'encerrado\')" style="padding:9px 14px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;">🏁 Encerrar</button>';
     else h+='<button onclick="dzpStatus(\''+d._id+'\',\'ativo\')" style="padding:9px 14px;border-radius:9px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:700;cursor:pointer;font-family:inherit;">↩️ Reabrir</button>';
@@ -10769,6 +10773,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     salvar(d,s==='encerrado'?'🏁 Duelo encerrado':'Duelo reaberto').then(render,render);
   };
   window.dzpExcluir=function(id){if(!confirm('Excluir este desafio? Isso não tem volta.'))return;K.itens=K.itens.filter(function(x){return x._id!==id;});col(id).delete().then(function(){toast('Desafio excluído');render();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');});};
+  window.dzpPrint=function(id){var d=acha(id);if(!d)return;if(typeof dzPrintObj!=='function'){toast('Atualize a página (Ctrl+Shift+R)','#c0392b');return;}dzPrintObj(d,rank(d));};
   window.dzpZap=function(id){
     var d=acha(id);if(!d)return;var P=rank(d);
     var t='🏆 *'+d.titulo+'*\n'+(d.inicio?'📅 '+br(d.inicio)+' a '+br(d.fim)+'\n':'')+(d.premio?'🎁 Prêmio: '+d.premio+'\n':'')+'\n*PLACAR'+(d.status==='encerrado'?' FINAL':' ATÉ AGORA')+'*\n';

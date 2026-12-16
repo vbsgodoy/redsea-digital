@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1300">
+<meta name="rs-build" content="2026-12-16-1315">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -10894,7 +10894,17 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   function nomeEt(k){if(k==='perdido')return 'Sem retorno';for(var i=0;i<ET.length;i++)if(ET[i][0]===k)return ET[i][1];return k;}
   function idxEt(k){for(var i=0;i<ET.length;i++)if(ET[i][0]===k)return i;return -1;}
   function diaLocal(i){var d=new Date(i);return isNaN(d)?'':_parcISO(d);}
-  function noDia(l,e,dia){return (l.historico||[]).some(function(h){return (!e||h.etapa===e)&&diaLocal(h.em)===dia;});}
+  // funil cumulativo: quem chegou numa etapa passou pelas anteriores. Se a etapa anterior não está no
+  // histórico (registro antigo), ela conta no dia da primeira etapa posterior.
+  function noDia(l,e,dia){
+    var H=l.historico||[];
+    if(H.some(function(h){return (!e||h.etapa===e)&&diaLocal(h.em)===dia;}))return true;
+    if(!e)return false;
+    var ie=idxEt(e);if(ie<0)return false;
+    if(H.some(function(h){return h.etapa===e;}))return false;
+    var pri=null;H.forEach(function(h){if(idxEt(h.etapa)>ie&&(pri===null||h.em<pri))pri=h.em;});
+    return pri!==null&&diaLocal(pri)===dia;
+  }
   function chegou(l,e){var ok=(l.historico||[]).some(function(h){return h.etapa===e;})||l.etapa===e;if(!ok&&l.etapa!=='perdido'&&idxEt(l.etapa)>idxEt(e))ok=true;return ok;}
   function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();}
   function col(){return db.collection('leads');}

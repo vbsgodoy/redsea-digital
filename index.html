@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1100">
+<meta name="rs-build" content="2026-12-16-1125">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -10814,7 +10814,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
 (function(){
   var ET=[['pre','Pré-campanha'],['campanha','Campanha'],['dados','Dados / Ficha'],['aprovacao','Aprovação'],['contrato','Contrato'],['venda','Venda']];
   var COR={pre:'#64748b',campanha:'#6366f1',dados:'#0ea5e9',aprovacao:'#f59e0b',contrato:'#14b8a6',venda:'#16a34a',perdido:'#dc2626'};
-  var K={itens:[],ok:false,carregando:false,erro:'',filtro:'todos',parou:false,busca:'',dono:'',data:'',aberto:null,form:null,piloto:{todos:false,uids:[]},cbs:[]};
+  var K={itens:[],ok:false,carregando:false,erro:'',filtro:'todos',parou:false,busca:'',dono:'',data:'',aberto:null,form:null,piloto:{todos:true,uids:[]},cbs:[]};
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function uid(){return (typeof _currentUID!=='undefined'&&_currentUID)||'';}
   function gestor(){return typeof _isGestorDoTime==='function'&&_isGestorDoTime(uid());}
@@ -10839,7 +10839,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var a=[];r[0].forEach(function(doc){var d=doc.data();d._id=doc.id;a.push(d);});
       a.sort(function(x,y){return String(y.atualizadoEm||'').localeCompare(String(x.atualizadoEm||''));});
       K.itens=a;K.ok=true;K.carregando=false;
-      var pd=r[1]&&r[1].exists?r[1].data():null;if(pd)K.piloto={todos:!!pd.todos,uids:pd.uids||[]};
+      var pd=r[1]&&r[1].exists?r[1].data():null;if(pd)K.piloto={todos:(pd.explicito?!!pd.todos:true),uids:pd.uids||[]};
       var c=K.cbs;K.cbs=[];c.forEach(function(f){try{f();}catch(e){}});
     }).catch(function(e){K.erro=e.message||String(e);K.ok=true;K.carregando=false;var c=K.cbs;K.cbs=[];c.forEach(function(f){try{f();}catch(x){}});});
   }
@@ -10877,7 +10877,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       return db.collection('parciais').doc(_timeAtual+'_'+dia).set({timeId:_timeAtual,date:dia,dados:dd},{merge:true}).catch(function(){});
     }catch(e){return Promise.resolve();}
   }
-  function ehPiloto(u){return !!(K.piloto.todos||(K.piloto.uids||[]).indexOf(u)>-1);}
+  function ehPiloto(u){return true;} // fixo: todo o time usa os clientes nas Parciais
   // ---------- lista ----------
   function lista(){
     var b=norm(K.busca),bd=K.busca.replace(/\D/g,'');
@@ -10945,7 +10945,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     out.sort(function(a,b){return b.pr-a.pr;});return out;
   }
   function pilotoHTML(){
-    if(!gestor())return '';
+    return '';
     var ms=(typeof _parcMembros!=='undefined'?_parcMembros:[]);
     var h='<details style="margin-bottom:12px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--tm);text-transform:uppercase;letter-spacing:1px;">⚙️ Piloto: quem usa os clientes nas Parciais'+(K.piloto.todos?' (todos)':K.piloto.uids.length?' ('+K.piloto.uids.length+')':'')+'</summary><div class="fc" style="margin-top:8px;"><div style="padding:12px 16px;font-size:12.5px;">';
     h+='<div style="color:var(--tm);margin-bottom:8px;">Quem estiver marcado tem os números das Parciais vindos dos clientes cadastrados: não dá para somar um número sem cadastrar o cliente. Os demais continuam digitando normalmente.</div>';
@@ -11165,7 +11165,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='clientes_'+(K.filtro==='todos'?'todos':K.filtro)+(K.parou?'_parados':'')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
     toast('CSV com '+L.length+' cliente'+(L.length>1?'s':'')+' baixado ✅');
   };
-  function salvarPiloto(){return db.collection('config').doc('piloto_clientes_'+_timeAtual).set({timeId:_timeAtual,todos:!!K.piloto.todos,uids:K.piloto.uids}).then(function(){toast('Piloto atualizado ✅');render();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');});}
+  function salvarPiloto(){return db.collection('config').doc('piloto_clientes_'+_timeAtual).set({timeId:_timeAtual,explicito:true,todos:!!K.piloto.todos,uids:K.piloto.uids}).then(function(){toast('Piloto atualizado ✅');render();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');});}
   window.cliPilotoTodos=function(v){K.piloto.todos=!!v;salvarPiloto();};
   window.cliPilotoAddId=function(){var e=document.getElementById('cli-pil-id');var u=((e&&e.value)||'').trim();if(!/^[A-Za-z0-9]{20,40}$/.test(u)){toast('ID inválido. Cole o ID inteiro, sem espaços.','#c0392b');return;}cliPilotoUid(u,true);};
   window.cliPilotoUid=function(u,v){var a=K.piloto.uids.filter(function(x){return x!==u;});if(v)a.push(u);K.piloto.uids=a;salvarPiloto();};
@@ -11353,7 +11353,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var d=dia(),ms=(typeof _parcMembros!=='undefined'?_parcMembros:[]);
     var cols=[['campanha','📣','Camp.'],['dados','📄','Fichas'],['aprovacoes','📤','Aprov.'],['contratos','✍️','Contr.'],['vendas','🏆','Vendas']];
     var pil=ms.filter(function(m){return cliApi.ehPiloto(m.uid);}).length;
-    var bar='<div style="margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1.5px solid '+(pil?'#16a34a':'#d97706')+';background:'+(pil?'rgba(22,163,74,.08)':'rgba(217,119,6,.10)')+';font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><div style="flex:1;min-width:220px;">'+(pil?'<b>🧪 Piloto de clientes ligado</b> para '+pil+' pessoa(s): '+ms.filter(function(m){return cliApi.ehPiloto(m.uid);}).map(function(m){return esc(m.nome.split(' ')[0]);}).join(', ')+'. Elas só lançam números registrando o cliente.':'<b>🧪 O piloto de clientes está DESLIGADO.</b> Por isso ainda dá para digitar números soltos. Marque quem vai testar para travar a digitação.')+'</div>'+(cliApi.ehPiloto(meu())?'':'<button onclick="cliPilotoUid(\''+meu()+'\',true);setTimeout(function(){window.parcPilotoAtualizar&&parcPilotoAtualizar();},900);" style="background:#16a34a;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer;">Ativar para mim</button>')+'<button onclick="aba(\'clientes\',null)" style="background:transparent;border:1.5px solid var(--cb);color:var(--t);border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;">Escolher quem testa</button></div>';
+    var bar='';
     var h=bar+'<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">👥 </span>O dia do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+' · clique em um número para ver os clientes</span></div><div style="padding:6px 8px 12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Vendedor</th>'+cols.map(function(c){return '<th style="padding:8px 4px;font-size:11px;color:var(--tm);">'+c[1]+' '+c[2]+'</th>';}).join('')+'<th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Última aprovação</th></tr></thead><tbody>';
     ms.forEach(function(m){
       var piloto=cliApi.ehPiloto(m.uid),c=cliApi.contarDia(m.uid,d),dd=(typeof _parcDados!=='undefined'&&_parcDados[m.uid])||{};

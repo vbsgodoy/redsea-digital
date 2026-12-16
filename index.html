@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1315">
+<meta name="rs-build" content="2026-12-16-1520">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11195,6 +11195,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     if(ix>=4&&!(l.credito||'').trim()){erro('Informe o valor da carta');return;}
     if(ix>=5&&String(l.cpf||'').replace(/\D/g,'').length!==11){erro('Informe o CPF do cliente (11 números)');return;}
     if(ix>=5&&!l.planoPremio){erro('Escolha se foi Plano Normal ou Plano Premium');return;}
+    if(!l._id&&!l._dupOk){var ex=achaRepetido(l);if(ex){dupDialog(ex);return;}}
     if(ix<=1&&!l._soft){
       var F=[['modelo','o modelo'],['parcela','a parcela'],['entrada','a entrada'],['profissao','a profissão'],['renda','a renda'],['restricao','se tem restrição']].filter(function(x){return !String(l[x[0]]||'').trim();}).map(function(x){return x[1];});
       if(F.length){l._soft=true;l._aviso=F.join(', ');modal();setTimeout(function(){var mm=document.getElementById('cli-modal');if(mm)mm.scrollTop=mm.scrollHeight;},40);return;}
@@ -11322,6 +11323,59 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     K.form=JSON.parse(JSON.stringify(l));K.form.etapa=et||proxEt(l.etapa)||l.etapa;render();
   }
   window.cliEscFiltro=function(v){var q=norm(v);[].forEach.call(document.querySelectorAll('#cli-pop [data-n]'),function(el){el.style.display=(!q||el.getAttribute('data-n').indexOf(q)>-1)?'':'none';});};
+  // ---------- anti-repetição: um cliente por consultor ----------
+  var DIAS_REPETE=30;
+  function telKey(t){var d=String(t||'').replace(/\D/g,'');return d.length>=8?d.slice(-8):'';}
+  function cpfKey(c){var d=String(c||'').replace(/\D/g,'');return d.length===11?d:'';}
+  function ultAtiv(l){return l.atualizadoEm||l.criadoEm||'';}
+  function mesmoCliente(a,b){var t=telKey(a.telefone);if(t&&t===telKey(b.telefone))return true;var c=cpfKey(a.cpf);return !!(c&&c===cpfKey(b.cpf));}
+  // devolve o cliente já registrado por este consultor (dentro do prazo), ou null
+  function achaRepetido(l){
+    var lim=Date.now()-DIAS_REPETE*86400000,r=null;
+    K.itens.forEach(function(x){
+      if(x._id===l._id||x.ownerUid!==uid()||!mesmoCliente(l,x))return;
+      var t=new Date(ultAtiv(x)).getTime();if(!isNaN(t)&&t<lim)return;
+      if(!r||ultAtiv(x)>ultAtiv(r))r=x;
+    });
+    return r;
+  }
+  function dupDialog(ex){
+    cliPopFechar();
+    var m=document.createElement('div');m.id='cli-pop';
+    m.style.cssText='position:fixed;inset:0;background:rgba(2,12,16,.6);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);';
+    var dd=String(ultAtiv(ex)).slice(0,10).split('-').reverse().join('/');
+    var h='<div style="background:var(--ce);color:var(--t);border-radius:20px;width:100%;max-width:480px;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden;">';
+    h+='<div style="padding:18px 20px;background:linear-gradient(135deg,#d97706,#b45309);color:#fff;"><div style="font-size:17px;font-weight:900;">⚠️ Você já registrou esse cliente</div><div style="font-size:12.5px;opacity:.92;margin-top:3px;">Cada cliente conta uma vez só por consultor, em cada etapa.</div></div>';
+    h+='<div style="padding:16px 20px;font-size:13.5px;line-height:1.55;"><b>'+esc(ex.nome||'(sem nome)')+'</b> · '+esc(ex.telefone||'')+'<br>Está em <b>'+esc(nomeEt(ex.etapa))+'</b> · última atividade em '+dd+'.<br><span style="color:var(--tm);font-size:12.5px;">Se ele avançou, abra a ficha e mude a etapa: o avanço conta no dia de hoje. Se só voltou a conversar, registre um recontato (não soma nas parciais).</span>';
+    h+='<textarea id="cli-rec-nota" rows="2" placeholder="Recontato: o que combinaram? (opcional)" style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:10px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);font-family:inherit;font-size:13px;"></textarea></div>';
+    h+='<div style="padding:0 20px 18px;display:flex;flex-direction:column;gap:8px;">';
+    h+='<button onclick="cliDupAbrir(\''+ex._id+'\')" style="padding:12px;border-radius:11px;border:none;background:var(--v);color:#fff;font-weight:900;cursor:pointer;font-family:inherit;">📂 Abrir a ficha dele (para avançar)</button>';
+    h+='<button onclick="cliDupRecontato(\''+ex._id+'\')" style="padding:12px;border-radius:11px;border:1.5px solid var(--v);background:transparent;color:var(--v);font-weight:900;cursor:pointer;font-family:inherit;">🔁 Só registrar recontato</button>';
+    h+='<button onclick="cliPopFechar()" style="padding:10px;border-radius:11px;border:none;background:transparent;color:var(--tm);cursor:pointer;font-family:inherit;">Voltar e corrigir o telefone</button></div></div>';
+    m.innerHTML=h;document.body.appendChild(m);
+  }
+  window.cliDupAbrir=function(id){var l=K.itens.filter(function(x){return x._id===id;})[0];cliPopFechar();if(!l)return;K.form=JSON.parse(JSON.stringify(l));render();};
+  window.cliDupRecontato=function(id){
+    var l=K.itens.filter(function(x){return x._id===id;})[0];var n=document.getElementById('cli-rec-nota');var t=n?n.value.trim():'';cliPopFechar();if(!l)return;
+    l.comentarios=(l.comentarios||[]).concat([{uid:uid(),nome:meuNome(),em:agora(),txt:'🔁 Recontato'+(t?': '+t:'')}]);l.atualizadoEm=agora();
+    K.form=null;salvar(l,'🔁 Recontato registrado. Não soma nas parciais').then(function(){render();voltaParciais();},function(){render();});
+  };
+  // relatório do gestor: repetidos, fichas iguais e campanhas que não avançam (últimos 7 dias)
+  function suspeitos(){
+    var lim=Date.now()-7*86400000,por={};
+    function P(l){var o=por[l.ownerUid];if(!o)o=por[l.ownerUid]={uid:l.ownerUid,nome:l.ownerNome||'',camp:0,avan:0,rep:0,igual:0,outro:0,k:{},f:{}};if(l.ownerNome)o.nome=l.ownerNome;return o;}
+    var tels={};
+    K.itens.forEach(function(l){
+      if(!l.ownerUid)return;var o=P(l);
+      var tk=telKey(l.telefone)||cpfKey(l.cpf);
+      if(tk){(tels[tk]=tels[tk]||[]).push(l);var tc=new Date(l.criadoEm||ultAtiv(l)).getTime();if(o.k[tk]&&Math.abs(tc-o.k[tk])<DIAS_REPETE*86400000)o.rep++;o.k[tk]=tc;}
+      var fk=norm(String(l.ficha||'')).replace(/\s+/g,'');if(fk.length>40){if(o.f[fk])o.igual++;o.f[fk]=1;}
+      var H=l.historico||[],hc=H.filter(function(h){return h.etapa==='campanha'&&new Date(h.em).getTime()>=lim;});
+      if(hc.length){o.camp++;if(idxEt(l.etapa)>=2)o.avan++;}
+    });
+    Object.keys(tels).forEach(function(k){var g=tels[k];var us={};g.forEach(function(l){us[l.ownerUid]=1;});if(Object.keys(us).length>1)g.forEach(function(l){P(l).outro++;});});
+    return Object.keys(por).map(function(k){var o=por[k];delete o.k;delete o.f;o.flag=(o.rep>0||o.igual>0||(o.camp>=5&&o.avan===0));return o;}).filter(function(o){return o.camp>0||o.rep>0||o.igual>0||o.outro>0;}).sort(function(a,b){return (b.flag-a.flag)||(b.rep+b.igual)-(a.rep+a.igual)||b.camp-a.camp;});
+  }
   function escolher(e){
     cliPopFechar();
     var ix=idxEt(e);
@@ -11353,6 +11407,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},
     erro:function(){return K.erro||'';},
+    suspeitos:suspeitos,
     donos:function(){var m={};K.itens.forEach(function(l){if(!l.ownerUid)return;var o=m[l.ownerUid]||(m[l.ownerUid]={uid:l.ownerUid,nome:l.ownerNome||'',total:0,ultimo:''});o.total++;if(l.ownerNome)o.nome=l.ownerNome;var t=l.atualizadoEm||l.criadoEm||'';if(t>o.ultimo)o.ultimo=t;});return Object.keys(m).map(function(k){return m[k];});},
     recarregar:function(cb){K.carregando=false;K.ok=false;carregar(cb);},
     diag:function(){return {uid:uid(),nome:meuNome(),piloto:ehPiloto(uid()),todos:!!K.piloto.todos,uids:(K.piloto.uids||[]).slice(),erro:K.erro||'',clientes:K.itens.length,time:_timeAtual};},
@@ -11482,6 +11537,19 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       });
       h+='</tbody></table></div>';
     }
+    try{
+      var SP=cliApi.suspeitos?cliApi.suspeitos():[];
+      if(SP.length){
+        var nf=SP.filter(function(o){return o.flag;}).length;
+        h+='<details style="margin:0 14px 12px;border:1.5px solid '+(nf?'#d97706':'var(--cb)')+';border-radius:12px;padding:10px 14px;"'+(nf?' open':'')+'><summary style="cursor:pointer;font-weight:800;font-size:13px;">🔎 Conferência de registros <span style="font-weight:400;color:var(--tm);font-size:12px;">'+(nf?nf+' com alerta':'tudo certo')+' · campanhas dos últimos 7 dias</span></summary>';
+        h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;"><thead><tr style="color:var(--tm);font-size:11px;"><th style="text-align:left;padding:5px;">Consultor</th><th title="Campanhas registradas nos últimos 7 dias">Camp. 7d</th><th title="Dessas, quantas já avançaram para Dados ou além">Avançaram</th><th title="Mesmo cliente registrado mais de uma vez pela mesma pessoa">Repetidos</th><th title="Fichas com texto idêntico">Fichas iguais</th><th title="Cliente que também está com outro consultor (normal, só informativo)">Com outro consultor</th></tr></thead><tbody>';
+        SP.forEach(function(o){
+          var al=o.flag?'color:#b45309;font-weight:800;':'';
+          h+='<tr style="border-top:1px solid var(--cb);"><td style="padding:6px 5px;font-weight:800;">'+(o.flag?'⚠️ ':'')+esc(o.nome||'(sem nome)')+'</td><td style="text-align:center;">'+o.camp+'</td><td style="text-align:center;'+((o.camp>=5&&o.avan===0)?al:'')+'">'+o.avan+'</td><td style="text-align:center;'+(o.rep?al:'')+'">'+o.rep+'</td><td style="text-align:center;'+(o.igual?al:'')+'">'+o.igual+'</td><td style="text-align:center;color:var(--tm);">'+o.outro+'</td></tr>';
+        });
+        h+='</tbody></table></div><div style="font-size:11.5px;color:var(--tm);margin-top:6px;">Alerta quando há cliente repetido, ficha idêntica, ou 5+ campanhas sem nenhuma avançar. Dois consultores com o mesmo cliente é normal (vale quem vender).</div></details>';
+      }
+    }catch(e){}
     host.innerHTML=h+'</div>';
   }
   window.parcUpgrade=function(dl){var e=document.getElementById('md-upgrade');if(!e)return;e.value=Math.max(0,(parseInt(e.value)||0)+dl);if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();if(typeof meuDiaSalvar==='function')meuDiaSalvar();};

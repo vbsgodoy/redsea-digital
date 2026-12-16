@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-0935">
+<meta name="rs-build" content="2026-12-16-0950">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11142,12 +11142,37 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
         if(det.length)h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">'+det.map(function(x){return '<span style="font-size:11.5px;border:1px solid var(--cb);border-radius:8px;padding:3px 8px;">'+x+'</span>';}).join('')+'</div>';
         if(he.nota)h+='<div style="margin-top:8px;font-size:12.5px;color:var(--tm);font-style:italic;">“'+esc(he.nota)+'”</div>';
         h+='<div style="margin-top:8px;font-size:12px;'+(l.ficha?'color:#16a34a;':'color:#d97706;')+'font-weight:700;">'+(l.ficha?'✅ Ficha anexada':(l.semFicha||['dados','aprovacao','contrato','venda'].indexOf(e)>-1?'⚠️ Falta a ficha':''))+'</div>';
-        h+='<div style="display:flex;gap:8px;margin-top:10px;">'+(tel?'<a href="https://wa.me/'+(tel.length<=11?'55'+tel:tel)+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#25D366;color:#06130E;font-weight:800;font-size:12.5px;text-decoration:none;">💬 WhatsApp</a>':'')+'<button onclick="cliPopFechar();cliApi.abrirCliente(\''+l._id+'\')" style="flex:1;padding:9px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">📂 Abrir ficha completa</button></div></div>';
+        h+='<div style="display:flex;gap:8px;margin-top:10px;">'+(tel?'<a href="https://wa.me/'+(tel.length<=11?'55'+tel:tel)+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#25D366;color:#06130E;font-weight:800;font-size:12.5px;text-decoration:none;">💬 WhatsApp</a>':'')+'<button onclick="cliPopFechar();cliApi.abrirCliente(\''+l._id+'\')" style="flex:1;padding:9px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">📂 Abrir ficha completa</button></div>'+(proxEt(l.etapa)&&l.etapa!=='perdido'?'<button onclick="cliPopFechar();cliApi.avancar(\''+l._id+'\')" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:none;background:var(--v);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;font-family:inherit;">➡️ Avançar para '+esc(nomeEt(proxEt(l.etapa)))+'</button>':'')+'</div>';
       });
       h+='</div><div style="padding:12px 16px;border-top:1px solid var(--cb);display:flex;gap:8px;"><button onclick="cliPopFechar()" style="flex:1;padding:11px;border-radius:11px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:800;cursor:pointer;font-family:inherit;">Fechar</button><button onclick="cliPopFechar();cliApi.abrir(\''+u+'\',\''+(e||'')+'\',\''+(dia||'')+'\')" style="flex:1.3;padding:11px;border-radius:11px;border:none;background:var(--v);color:#fff;font-weight:900;cursor:pointer;font-family:inherit;">Ver na aba Clientes →</button></div>';
       var box=m.firstChild;if(box)box.innerHTML=h;
     };
     if(K.ok)go();else carregar(go);
+  }
+  // ---------- avançar um cliente que já existe (sem cadastrar de novo) ----------
+  function proxEt(e){var i=idxEt(e);return (i>-1&&i<ET.length-1)?ET[i+1][0]:'';}
+  function avancar(id,et){
+    var l=K.itens.filter(function(x){return x._id===id;})[0];if(!l)return;
+    K.form=JSON.parse(JSON.stringify(l));K.form.etapa=et||proxEt(l.etapa)||l.etapa;render();
+  }
+  window.cliEscFiltro=function(v){var q=norm(v);[].forEach.call(document.querySelectorAll('#cli-pop [data-n]'),function(el){el.style.display=(!q||el.getAttribute('data-n').indexOf(q)>-1)?'':'none';});};
+  function escolher(e){
+    cliPopFechar();
+    var ix=idxEt(e);
+    var C=K.itens.filter(function(l){return l.ownerUid===uid()&&l.etapa!=='perdido'&&idxEt(l.etapa)<ix;});
+    if(!C.length){cliNovo(e);return;}
+    var m=document.createElement('div');m.id='cli-pop';
+    m.style.cssText='position:fixed;inset:0;background:rgba(2,12,16,.55);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);';
+    m.onclick=function(ev){if(ev.target===m)cliPopFechar();};
+    var h='<div style="background:var(--ce);color:var(--t);border-radius:20px;width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden;">';
+    h+='<div style="padding:18px 20px 14px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;display:flex;gap:12px;align-items:center;"><div style="flex:1;"><div style="font-size:17px;font-weight:900;">'+(EMO[e]||'')+' Registrar em '+esc(nomeEt(e))+'</div><div style="font-size:12px;opacity:.9;">Quem avançou? Escolha um cliente que você já cadastrou, sem digitar tudo de novo.</div></div><button onclick="cliPopFechar()" style="width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;">✕</button></div>';
+    h+='<div style="padding:12px 16px 0;"><input type="text" placeholder="🔍 Buscar pelo nome" oninput="cliEscFiltro(this.value)" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);font-size:14px;"/></div>';
+    h+='<div style="padding:8px 16px 12px;overflow:auto;flex:1;">';
+    C.forEach(function(l){
+      h+='<div data-n="'+esc(norm(l.nome))+'" style="display:flex;align-items:center;gap:10px;border:1.5px solid var(--cb);border-radius:12px;padding:10px 12px;margin:7px 0;"><div style="flex:1;min-width:0;"><div style="font-weight:900;font-size:14px;">'+esc(l.nome||'(sem nome)')+'</div><div style="font-size:11.5px;color:var(--tm);">Está em: '+esc(nomeEt(l.etapa))+(l.telefone?' · '+esc(l.telefone):'')+'</div></div><button onclick="cliPopFechar();cliApi.avancar(\''+l._id+'\',\''+e+'\')" style="padding:9px 14px;border-radius:10px;border:none;background:var(--v);color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;white-space:nowrap;">➡️ Avançar</button></div>';
+    });
+    h+='</div><div style="padding:12px 16px;border-top:1px solid var(--cb);"><button onclick="cliPopFechar();cliNovo(\''+e+'\')" style="width:100%;padding:12px;border-radius:11px;border:1.5px dashed var(--v);background:transparent;color:var(--v);font-weight:900;cursor:pointer;font-family:inherit;">➕ É um cliente novo</button></div></div>';
+    m.innerHTML=h;document.body.appendChild(m);document.addEventListener('keydown',popEsc);
   }
   window.cliApi={
     pronto:function(){return K.ok&&!K.erro;},
@@ -11156,7 +11181,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     contarDia:contarDia,
     contar:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).length;},
     abrir:function(u,e,dia){K.filtro=e||'todos';K.parou=false;K.dono=u||'';K.data=dia||'';K.busca='';aba('clientes',null);},
-    registrar:function(e){var go=function(){cliNovo(e);};if(K.ok)go();else carregar(go);},
+    registrar:function(e){var go=function(){if(e&&e!=='pre')escolher(e);else cliNovo(e);};if(K.ok)go();else carregar(go);},
+    avancar:function(id,et){var go=function(){avancar(id,et);};if(K.ok)go();else carregar(go);},
     sincronizar:function(u,n,dia){return syncDia(u,n,dia);},
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},

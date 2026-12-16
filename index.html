@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1215">
+<meta name="rs-build" content="2026-12-16-1250">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -2398,12 +2398,14 @@ function renderAniversarios(){
       if(!d.aniversario)return;
       var partes=d.aniversario.split('-'); // YYYY-MM-DD
       var md=partes[1]+'-'+partes[2];
-      if(md===hojeMD)aniversariantes.push(d.nome);
+      if(window.RSFoto)RSFoto.guarda(doc.id,d.nome,d.foto);
+      if(md===hojeMD)aniversariantes.push({n:d.nome,id:doc.id});
     });
     if(aniversariantes.length===0){host.innerHTML='';return;}
     host.innerHTML='<div class="fc" style="padding:18px 22px;background:linear-gradient(135deg,rgba(245,158,11,0.15),transparent);text-align:center;">'+
       '<div style="font-size:26px;">🎉🎂🎉</div>'+
-      '<div style="font-size:14px;font-weight:700;color:var(--t);margin-top:6px;">Hoje é aniversário de '+aniversariantes.join(' e ')+'!</div>'+
+      (window.RSFoto?'<div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">'+aniversariantes.map(function(a){return RSFoto.av(a.id,a.n,64);}).join('')+'</div>':'')+
+      '<div style="font-size:14px;font-weight:700;color:var(--t);margin-top:6px;">Hoje é aniversário de '+aniversariantes.map(function(a){return a.n;}).join(' e ')+'!</div>'+
       '<div style="font-size:11px;color:var(--tm);margin-top:2px;">Manda uma mensagem pra comemorar 🎈</div>'+
     '</div>';
   }).catch(function(){host.innerHTML='';});
@@ -3795,7 +3797,8 @@ function renderRanking(){
       if(NAO_VENDEDOR_UIDS.includes(doc.id)||OCULTO_PAINEL_UIDS.includes(doc.id))return;
       var d=doc.data();
       if((d.timeId||'camaleoes')!==_timeAtual)return;
-      perfis.push(d);
+      if(window.RSFoto)RSFoto.guarda(doc.id,d.nome,d.foto);
+      d._id=doc.id;perfis.push(d);
     });
     perfis.sort(function(a,b){
       return (b.comissaoMes||0)-(a.comissaoMes||0);
@@ -3808,7 +3811,7 @@ function renderRanking(){
     host.innerHTML=perfis.map(function(p,i){
       return '<div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--cb);">'+
         '<div style="font-size:18px;width:28px;text-align:center;">'+(medalhas[i]||(i+1)+'.')+'</div>'+
-        '<div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--t);">'+(p.nome||'Consultor')+'</div>'+
+        (window.RSFoto?RSFoto.av(p._id,p.nome,40):'')+'<div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--t);">'+(p.nome||'Consultor')+'</div>'+
         '<div style="font-size:10px;color:var(--tm);">📦 R$ '+_pjFmt(p.producaoMes||0)+' produzidos · '+(p.documentos||0)+' docs · '+(p.modulosCompletos||0)+' módulos</div></div>'+
         '<div style="text-align:right;flex-shrink:0;"><div style="font-size:14px;font-weight:800;color:#16a34a;">R$ '+_pjFmt(p.comissaoMes||0)+'</div>'+
         '<div style="font-size:9px;color:var(--tm);">comissão do mês</div></div>'+
@@ -10256,7 +10259,10 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       ord.forEach(function(k,pi){var p=top[k];if(!p)return;var h=alt[k],xx=bx[pi]+(top.length===2?135:0),yy=base-h;
         var gr=x.createLinearGradient(0,yy,0,base);gr.addColorStop(0,cor[k]);gr.addColorStop(1,'rgba(255,255,255,.12)');
         x.fillStyle=gr;x.beginPath();if(x.roundRect)x.roundRect(xx,yy,bw,h,[18,18,0,0]);else x.rect(xx,yy,bw,h);x.fill();
-        txt(emo[k],xx+bw/2,yy+70,64,'400','#000','center');
+        var im=(window.__dzImgs||[])[k];
+        if(im){var cx0=xx+bw/2,cy0=yy+92,R=64;x.save();x.beginPath();x.arc(cx0,cy0,R+6,0,7);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(cx0,cy0,R,0,7);x.clip();var sz=Math.min(im.width,im.height);x.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,cx0-R,cy0-R,R*2,R*2);x.restore();txt(emo[k],cx0+R-8,cy0+R+14,46,'400','#000','center');}
+        else{var cx1=xx+bw/2,cy1=yy+92,R1=64,nm=String(p.nome||'?').trim().split(/\s+/),ii=((nm[0]||'?')[0]+((nm.length>1?nm[nm.length-1][0]:'')||'')).toUpperCase(),pal=['#6366f1','#0ea5e9','#f59e0b','#14b8a6','#16a34a','#dc2626','#9333ea','#db2777'],hh=0;for(var q=0;q<ii.length;q++)hh+=ii.charCodeAt(q);
+          x.beginPath();x.arc(cx1,cy1,R1+6,0,7);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(cx1,cy1,R1,0,7);x.fillStyle=pal[(hh+String(p.nome||'').length)%pal.length];x.fill();txt(ii,cx1,cy1+20,56,'900','#fff','center');txt(emo[k],cx1+R1-8,cy1+R1+14,46,'400','#000','center');}
         txt(String(k+1),xx+bw/2,yy+h-24,64,'900','rgba(6,34,43,.55)','center');
         txt(fit(String(p.nome||'').split(' ')[0],bw+20,34,'800'),xx+bw/2,yy-70,34,'800','#fff','center');
         txt(FV(p.total),xx+bw/2,yy-22,38,'900',cor[k],'center');
@@ -10860,7 +10866,11 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var av=document.getElementById('sb-av');
     if(!av){var w=u.parentNode;av=document.createElement('span');av.id='sb-av';av.style.cssText='margin-right:10px;display:inline-flex;';w.parentNode.insertBefore(av,w);w.style.flex='1';w.style.minWidth='0';}
     av.innerHTML=F.av((typeof _currentUID!=='undefined'&&_currentUID)||'',F.meuNome()||u.textContent,36,true);
+    var hg=document.getElementById('hall-greet-text');
+    if(hg&&hg.parentNode){var ha=document.getElementById('hall-av');if(!ha){ha=document.createElement('div');ha.id='hall-av';ha.style.cssText='margin-bottom:12px;display:flex;flex-direction:column;align-items:center;gap:6px;';hg.parentNode.insertBefore(ha,hg);}
+      var tem=!!F.minha();ha.innerHTML=F.av((typeof _currentUID!=='undefined'&&_currentUID)||'',F.meuNome()||u.textContent,92,true)+(tem?'':'<a href="#" onclick="RSFoto.escolher();return false;" style="font-size:12px;font-weight:700;color:var(--v);">📷 Adicionar minha foto</a>');}
   };
+  F.guarda=function(id,nome,foto){if(nome)F.nomes[id]=nome;if(foto)F.map[id]=foto;};
   window.RSFoto=F;
   var tent=0;
   setInterval(function(){var u=document.getElementById('sb-user-nome');if(!(u&&u.textContent&&typeof _currentUID!=='undefined'&&_currentUID))return;if(!F.ok&&!F.carregando&&tent<4){tent++;F.carregar();}if(!document.getElementById('sb-av'))F.pintar();},2000);
@@ -11035,7 +11045,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     L.forEach(function(l){
       var c=COR[l.etapa]||'#64748b';
       h+='<div class="fc" style="margin-bottom:8px;cursor:pointer;" onclick="cliAbrir(\''+l._id+'\')"><div style="padding:12px 14px;"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">';
-      h+='<div style="flex:1;min-width:160px;"><div style="font-weight:800;font-size:14.5px;">'+esc(l.nome)+'</div><div style="font-size:12px;color:var(--tm);margin-top:2px;">'+esc(l.telefone||'sem telefone')+(l.profissao?' · '+esc(l.profissao):'')+(l.renda?' · renda '+esc(l.renda):'')+(gestor()?' · 👤 '+esc(l.ownerNome||''):'')+'</div></div>';
+      h+=(gestor()&&window.RSFoto?RSFoto.av(l.ownerUid,l.ownerNome,36):'')+'<div style="flex:1;min-width:160px;"><div style="font-weight:800;font-size:14.5px;">'+esc(l.nome)+'</div><div style="font-size:12px;color:var(--tm);margin-top:2px;">'+esc(l.telefone||'sem telefone')+(l.profissao?' · '+esc(l.profissao):'')+(l.renda?' · renda '+esc(l.renda):'')+(gestor()?' · 👤 '+esc(l.ownerNome||''):'')+'</div></div>';
       h+='<div style="text-align:right;"><span style="background:'+c+';color:#fff;border-radius:7px;padding:3px 10px;font-size:11px;font-weight:800;">'+esc(nomeEt(l.etapa))+'</span>'+(l.planoPremio==='sim'?' <span style="background:#facc15;color:#422006;border-radius:7px;padding:3px 8px;font-size:11px;font-weight:800;">⭐ Plano Premium</span>':'')+'</div></div>'+detalheHTML(l)+'</div></div>';
     });
     host.innerHTML=h;
@@ -11053,7 +11063,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var novo=!l._id,ix=idxEt(l.etapa||'pre');
     var h='<div style="max-width:640px;margin:0 auto;background:var(--ce);color:var(--t);border-radius:18px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);">';
     h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div style="font-size:17px;font-weight:900;">'+(novo?'➕ Registrar cliente':'👤 '+esc(l.nome||'Cliente'))+'</div><button onclick="cliFechar()" style="border:none;background:transparent;color:var(--t);font-size:22px;cursor:pointer;">✕</button></div>';
-    if(!novo&&gestor()&&l.ownerUid!==uid())h+='<div style="font-size:12px;color:var(--tm);margin-bottom:10px;">Cliente de <b>'+esc(l.ownerNome||'')+'</b></div>';
+    if(!novo&&gestor()&&l.ownerUid!==uid())h+='<div style="font-size:12px;color:var(--tm);margin-bottom:10px;display:flex;align-items:center;gap:8px;">'+(window.RSFoto?RSFoto.av(l.ownerUid,l.ownerNome,26):'')+'<span>Cliente de <b>'+esc(l.ownerNome||'')+'</b></span></div>';
     if(novo){
       var ex=K.itens.filter(function(x){return x.ownerUid===uid()&&x.etapa!=='venda'&&x.etapa!=='perdido'&&idxEt(x.etapa)<ix;});
       if(ex.length)h+='<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--p);border:1px solid var(--cb);">'+lbl('Já cadastrei este cliente antes (avançar para '+esc(nomeEt(l.etapa))+')')+'<select id="cli-exist" onchange="cliCarregaExistente(this.value)" style="'+ST+'"><option value="">— é um cliente novo —</option>'+ex.map(function(x){return '<option value="'+x._id+'">'+esc(x.nome)+' ('+esc(nomeEt(x.etapa))+')</option>';}).join('')+'</select></div>';
@@ -11526,6 +11536,22 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   }
   setTimeout(conferir,4000);setInterval(conferir,180000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)conferir();});
+})();
+</script>
+<script>
+/* pódio dos desafios com foto: carrega as fotos do top 3 e só então desenha */
+(function(){
+  var orig=window.dzPrintObj;if(typeof orig!=='function')return;
+  window.dzPrintObj=function(d,P){
+    var top=(P||[]).slice(0,3),imgs=[],n=top.length,done=0;
+    if(!window.RSFoto||!n){orig(d,P);return;}
+    function go(){window.__dzImgs=imgs;try{orig(d,P);}finally{window.__dzImgs=null;}}
+    top.forEach(function(p,i){
+      var src=RSFoto.src(p.uid,p.nome);
+      if(!src){if(++done===n)go();return;}
+      var im=new Image();im.onload=function(){imgs[i]=im;if(++done===n)go();};im.onerror=function(){if(++done===n)go();};im.src=src;
+    });
+  };
 })();
 </script>
 </body>

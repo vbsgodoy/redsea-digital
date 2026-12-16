@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1150">
+<meta name="rs-build" content="2026-12-16-1215">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -10116,7 +10116,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       h+='<div style="margin:8px 0;padding:12px 14px;border-radius:14px;'+bg+'">';
       h+='<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">';
       h+='<div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:'+(x.total>0&&x.pos<=3?'24':'14')+'px;font-weight:900;background:'+(lid?'#fde68a':'var(--cb)')+';flex:none;">'+medalha+'</div>';
-      h+='<div style="flex:1;min-width:140px;"><div style="font-weight:800;font-size:15px;">'+esc(x.nome)+(sou?' <span style="font-size:10px;color:var(--v);font-weight:700;">(você)</span>':'')+'</div>';
+      h+=(window.RSFoto?RSFoto.av(x.uid,x.nome,40):'')+'<div style="flex:1;min-width:140px;"><div style="font-weight:800;font-size:15px;">'+esc(x.nome)+(sou?' <span style="font-size:10px;color:var(--v);font-weight:700;">(você)</span>':'')+'</div>';
       h+='<div style="font-size:11.5px;color:var(--tm);margin-top:2px;">'+Math.round(pct*100)+'% '+(d.meta?'da meta':'do líder')+(d.meta&&x.total<num(d.meta)&&x.total>0?' · faltam '+FV(num(d.meta)-x.total):'')+(d.meta&&x.total>=num(d.meta)?' · 🎉 meta batida!':'')+'</div></div>';
       h+='<div style="text-align:right;"><div style="font-size:24px;font-weight:900;line-height:1;color:'+(lid?'#15803d':'var(--t)')+';">'+FV(x.total)+'</div>';
       if(d.metrica==='manual'&&gestor()&&d.status!=='encerrado')h+='<div style="margin-top:6px;display:flex;align-items:center;gap:6px;justify-content:flex-end;"><span style="font-size:10.5px;color:var(--tm);font-weight:700;">✏️ lançar total</span><input type="number" step="any" value="'+(num((d.manual||{})[x.key])||'')+'" placeholder="0" onchange="dzManual(\''+d.id+'\',\''+x.key+'\',this.value)" style="width:110px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--cb);background:var(--ce);color:var(--t);text-align:right;font-weight:800;"/></div>';
@@ -10810,6 +10810,63 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
 })();
 </script>
 <script>
+/* FOTO DE PERFIL: guardada em perfis_publicos/{uid}.foto (JPEG pequeno). Aparece nos pontos principais. */
+(function(){
+  var F={map:{},nomes:{},ok:false,carregando:false,cbs:[]};
+  function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,'').trim();}
+  function mesmo(a,b){var x=nz(a).split(/\s+/).filter(Boolean),y=nz(b).split(/\s+/).filter(Boolean);if(!x.length||!y.length)return false;if(x.join(' ')===y.join(' '))return true;if(x[0]!==y[0])return false;if(x.length===1||y.length===1)return true;return x[x.length-1][0]===y[y.length-1][0];}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  var CORES=['#6366f1','#0ea5e9','#f59e0b','#14b8a6','#16a34a','#dc2626','#9333ea','#db2777','#0f766e','#ea580c'];
+  function cor(n){var h=0,t=nz(n);for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%997;return CORES[h%CORES.length];}
+  function ini(n){var p=String(n||'?').trim().split(/\s+/);return ((p[0]||'?')[0]+((p.length>1?p[p.length-1][0]:'')||'')).toUpperCase();}
+  F.src=function(uid,nome){
+    if(uid&&F.map[uid])return F.map[uid];
+    if(nome){for(var k in F.nomes){if(F.map[k]&&mesmo(F.nomes[k],nome))return F.map[k];}}
+    return '';
+  };
+  // avatar redondo: foto se tiver, iniciais coloridas se não
+  F.av=function(uid,nome,px,clicavel){
+    px=px||32;var src=F.src(uid,nome);
+    var base='width:'+px+'px;height:'+px+'px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;vertical-align:middle;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.25);'+(clicavel?'cursor:pointer;':'');
+    var oc=clicavel?' onclick="RSFoto.escolher()" title="Trocar minha foto"':'';
+    if(src)return '<span class="rs-av"'+oc+' style="'+base+'"><img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;"/></span>';
+    return '<span class="rs-av"'+oc+' style="'+base+'background:'+cor(nome)+';color:#fff;font-weight:900;font-size:'+Math.round(px*.38)+'px;">'+esc(ini(nome))+'</span>';
+  };
+  F.carregar=function(cb){
+    if(F.ok){cb&&cb();return;}if(cb)F.cbs.push(cb);if(F.carregando)return;F.carregando=true;
+    var fim=function(ok){F.carregando=false;if(ok!==false)F.ok=true;var c=F.cbs;F.cbs=[];c.forEach(function(f){try{f();}catch(e){}});F.pintar();};
+    try{db.collection('perfis_publicos').get().then(function(snap){snap.forEach(function(d){var x=d.data()||{};if(x.nome)F.nomes[d.id]=x.nome;if(x.foto)F.map[d.id]=x.foto;});fim();try{var t=document.getElementById('tab-parciais');if(t&&t.style.display!=='none'&&window.parcPilotoAtualizar)parcPilotoAtualizar();}catch(e){}}).catch(function(){fim(false);});}catch(e){fim(false);}
+  };
+  F.meuNome=function(){try{return (typeof _fbNomeAtual==='function'&&_fbNomeAtual())||'';}catch(e){return '';}};
+  F.minha=function(){var u=(typeof _currentUID!=='undefined'&&_currentUID)||'';return F.src(u,F.meuNome());};
+  F.salvar=function(url){
+    var u=(typeof _currentUID!=='undefined'&&_currentUID)||'';if(!u)return;
+    var o={foto:url,fotoEm:new Date().toISOString()};if(!F.nomes[u]){o.nome=F.meuNome()||'';o.timeId=_timeAtual;}
+    db.collection('perfis_publicos').doc(u).set(o,{merge:true}).then(function(){F.map[u]=url;if(o.nome)F.nomes[u]=o.nome;F.pintar();if(typeof toast==='function')toast('📸 Foto salva! Agora o time vê você.');if(typeof parcPilotoAtualizar==='function')try{parcPilotoAtualizar();}catch(e){}}).catch(function(e){if(typeof toast==='function')toast('Não consegui salvar a foto: '+e.message,'#c0392b');});
+  };
+  F.escolher=function(){
+    var i=document.createElement('input');i.type='file';i.accept='image/*';
+    i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;var rd=new FileReader();
+      rd.onload=function(){var im=new Image();im.onload=function(){
+        var s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=(im.height-s)/2,c=document.createElement('canvas');c.width=c.height=160;
+        var cx=c.getContext('2d');cx.drawImage(im,sx,sy,s,s,0,0,160,160);F.salvar(c.toDataURL('image/jpeg',.82));};
+        im.onerror=function(){if(typeof toast==='function')toast('Essa imagem não abriu. Tente outra foto.','#c0392b');};im.src=rd.result;};
+      rd.readAsDataURL(f);};
+    i.click();
+  };
+  // rodapé do menu: a sua foto (clique para trocar)
+  F.pintar=function(){
+    var u=document.getElementById('sb-user-nome');if(!u)return;
+    var av=document.getElementById('sb-av');
+    if(!av){var w=u.parentNode;av=document.createElement('span');av.id='sb-av';av.style.cssText='margin-right:10px;display:inline-flex;';w.parentNode.insertBefore(av,w);w.style.flex='1';w.style.minWidth='0';}
+    av.innerHTML=F.av((typeof _currentUID!=='undefined'&&_currentUID)||'',F.meuNome()||u.textContent,36,true);
+  };
+  window.RSFoto=F;
+  var tent=0;
+  setInterval(function(){var u=document.getElementById('sb-user-nome');if(!(u&&u.textContent&&typeof _currentUID!=='undefined'&&_currentUID))return;if(!F.ok&&!F.carregando&&tent<4){tent++;F.carregar();}if(!document.getElementById('sb-av'))F.pintar();},2000);
+})();
+</script>
+<script>
 /* CLIENTES v2: histórico de leads por etapa, ficha, analista/horário, ligado às Parciais e ao Agendamento */
 (function(){
   var ET=[['pre','Pré-campanha'],['campanha','Campanha'],['dados','Dados / Ficha'],['aprovacao','Aprovação'],['contrato','Contrato'],['venda','Venda']];
@@ -11206,7 +11263,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var L=K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);});
       var quem=nome||(L[0]&&L[0].ownerNome)||'';
       var dd=(dia||'').split('-').reverse().join('/');
-      var h='<div style="padding:18px 20px 14px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;display:flex;gap:12px;align-items:center;"><div style="font-size:30px;">'+(EMO[e]||'👥')+'</div><div style="flex:1;"><div style="font-size:17px;font-weight:900;">'+esc(nomeEt(e||'')||'Clientes')+' · '+L.length+' cliente'+(L.length===1?'':'s')+'</div><div style="font-size:12px;opacity:.85;">'+esc(quem)+' · '+dd+'</div></div><button onclick="cliPopFechar()" style="width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;">✕</button></div>';
+      var h='<div style="padding:18px 20px 14px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;display:flex;gap:12px;align-items:center;">'+(window.RSFoto?RSFoto.av(u,quem,46):'')+'<div style="font-size:26px;">'+(EMO[e]||'👥')+'</div><div style="flex:1;"><div style="font-size:17px;font-weight:900;">'+esc(nomeEt(e||'')||'Clientes')+' · '+L.length+' cliente'+(L.length===1?'':'s')+'</div><div style="font-size:12px;opacity:.85;">'+esc(quem)+' · '+dd+'</div></div><button onclick="cliPopFechar()" style="width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;">✕</button></div>';
       h+='<div style="padding:12px 16px;overflow:auto;flex:1;">';
       if(!L.length)h+='<div style="padding:26px 10px;text-align:center;color:var(--tm);font-size:13px;">Nenhum cliente registrado nesta etapa neste dia.</div>';
       L.forEach(function(l){
@@ -11332,7 +11389,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var geral=tot/Object.keys(METAS).length,hoje=d===_parcISO(new Date());
     var msg=geral>=1?'🔥 Meta do dia batida! Cada cliente registrado vira histórico e venda lá na frente.':geral>=.6?'Quase lá! Falta pouco para fechar o dia no verde.':geral>0?'Bom começo! Cada registro conta: continue cadastrando seus clientes.':(hoje?'Bora começar! O primeiro cliente do dia está a um clique.':'Nenhum cliente registrado neste dia.');
     var h='<div style="border-radius:20px;overflow:hidden;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);">';
-    h+='<div style="background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;"><div>'+anel(geral)+'</div><div style="flex:1;min-width:200px;"><div style="font-size:11px;font-weight:800;letter-spacing:2px;opacity:.85;">MISSÃO DO DIA · '+d.split('-').reverse().join('/')+'</div><div style="font-size:19px;font-weight:900;margin-top:3px;line-height:1.25;">'+msg+'</div><div style="font-size:12px;opacity:.85;margin-top:6px;">Aqui não se soma número: cada ponto é um cliente com histórico e ficha.</div></div>';
+    h+='<div style="background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">'+(window.RSFoto?'<div>'+RSFoto.av(u,(typeof _fbNomeAtual==='function'?_fbNomeAtual():''),64,true)+'</div>':'')+'<div>'+anel(geral)+'</div><div style="flex:1;min-width:200px;"><div style="font-size:11px;font-weight:800;letter-spacing:2px;opacity:.85;">MISSÃO DO DIA · '+d.split('-').reverse().join('/')+'</div><div style="font-size:19px;font-weight:900;margin-top:3px;line-height:1.25;">'+msg+'</div><div style="font-size:12px;opacity:.85;margin-top:6px;">Aqui não se soma número: cada ponto é um cliente com histórico e ficha.'+(window.RSFoto&&!RSFoto.minha()?' <a href="#" onclick="RSFoto.escolher();return false;" style="color:#fff;font-weight:800;text-decoration:underline;">📷 Adicionar minha foto</a>':'')+'</div></div>';
     h+='<button onclick="cliApi.registrar(\'pre\')" style="background:#fff;color:#0f766e;border:none;border-radius:12px;padding:12px 16px;font-weight:900;cursor:pointer;font-size:13px;">➕ Pré-campanha</button></div>';
     h+='<div style="background:var(--ce);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;">';
     Object.keys(METAS).forEach(function(k){
@@ -11348,7 +11405,13 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     h+='<div style="border:1.5px solid '+(up>0?'#9333ea':'var(--cb)')+';border-radius:14px;padding:12px;'+(up>0?'background:rgba(147,51,234,.08);':'')+'"><div style="font-size:12px;font-weight:800;">🔁 Upgrades</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;color:#9333ea;">'+up+'</div><div style="font-size:11.5px;color:var(--tm);min-height:30px;margin-top:6px;">Cada upgrade vale 75% de uma venda.</div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="parcUpgrade(-1)" style="width:42px;padding:9px;border:1.5px solid var(--cb);border-radius:10px;background:transparent;color:var(--t);font-weight:900;cursor:pointer;font-size:15px;">−</button><button onclick="parcUpgrade(1)" style="flex:1;padding:9px;border:none;border-radius:10px;background:#9333ea;color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;">＋ Upgrade</button></div></div>';
     host.innerHTML=h+'</div></div>';
   }
-  var EQ={todos:false,t:null};
+  var EQ={todos:false,painel:false,sel:null};
+  function eqKey(n){var t=String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,'').trim().split(/\s+/).filter(Boolean);return t.length>1?t[0]+' '+t[t.length-1][0]:(t[0]||'');}
+  function eqLer(){try{var v=JSON.parse(localStorage.getItem('rs_eq_sel_'+meu())||'null');EQ.sel=(v&&v.length)?v:null;}catch(e){EQ.sel=null;}}
+  function eqGravar(){try{if(EQ.sel&&EQ.sel.length)localStorage.setItem('rs_eq_sel_'+meu(),JSON.stringify(EQ.sel));else localStorage.removeItem('rs_eq_sel_'+meu());}catch(e){}}
+  window.parcEqSel=function(k,on){var a=(EQ.sel||[]).filter(function(x){return x!==k;});if(on)a.push(k);EQ.sel=a.length?a:null;eqGravar();equipe();};
+  window.parcEqPainel=function(){EQ.painel=!EQ.painel;equipe();};
+  window.parcEqLimpar=function(){EQ.sel=null;eqGravar();equipe();};
   function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,'').trim();}
   // mesma pessoa? ("Leonardo C." = "Leonardo Costa"): primeiro nome igual e inicial do último sobrenome igual
   function mesmo(a,b){var x=nz(a).split(/\s+/).filter(Boolean),y=nz(b).split(/\s+/).filter(Boolean);if(!x.length||!y.length)return false;if(x.join(' ')===y.join(' '))return true;if(x[0]!==y[0])return false;if(x.length===1||y.length===1)return true;return x[x.length-1][0]===y[y.length-1][0];}
@@ -11372,15 +11435,21 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var lista=linhas.map(function(x){x.c=cliApi.contarDia(x.uid,d);x.soma=(x.c.pre||0)+(x.c.campanha||0)+(x.c.dados||0)+(x.c.aprovacoes||0)+(x.c.contratos||0)+(x.c.vendas||0);return x;});
     lista.sort(function(a,b){return (b.soma-a.soma)||String(b.ultimo).localeCompare(String(a.ultimo));});
     var hojeAtivos=lista.filter(function(x){return x.soma>0;}).length;
-    var vis=EQ.todos?lista.concat(semReg):lista;
+    if(EQ.sel===null&&!EQ.lido){EQ.lido=true;eqLer();}
+    var cand=[],vk={};lista.concat(semReg).forEach(function(x){var k=eqKey(x.nome);if(vk[k])return;vk[k]=1;x.k=k;cand.push(x);});
+    cand.sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));});
+    var vis=EQ.sel?lista.concat(semReg).filter(function(x){return EQ.sel.indexOf(eqKey(x.nome))>-1;}):(EQ.todos?lista.concat(semReg):lista);
     var h='<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">👥 </span>O dia do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+' · clique em um número para ver os clientes</span></div>';
-    h+='<div style="padding:4px 14px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;"><b>'+hojeAtivos+'</b> '+(hojeAtivos===1?'pessoa registrou':'pessoas registraram')+' clientes neste dia · '+lista.length+' já usam o sistema · <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-left:auto;"><input type="checkbox" '+(EQ.todos?'checked ':'')+'onchange="parcEqTodos(this.checked)"/> mostrar todo o time ('+semReg.length+' sem registro)</label><button id="parc-eq-rec" onclick="parcEqRecarregar()" style="border:1.5px solid var(--cb);background:transparent;color:var(--t);border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 Atualizar</button></div>';
+    h+='<div style="padding:4px 14px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;"><b>'+hojeAtivos+'</b> '+(hojeAtivos===1?'pessoa registrou':'pessoas registraram')+' clientes neste dia · '+lista.length+' já usam o sistema · '+(EQ.sel?'':'<label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-left:auto;"><input type="checkbox" '+(EQ.todos?'checked ':'')+'onchange="parcEqTodos(this.checked)"/> mostrar todo o time ('+semReg.length+' sem registro)</label>')+'<button onclick="parcEqPainel()" style="'+(EQ.sel?'margin-left:auto;':'')+'border:1.5px solid '+(EQ.sel?'#16a34a':'var(--cb)')+';background:'+(EQ.sel?'rgba(22,163,74,.12)':'transparent')+';color:var(--t);border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:inherit;">👁️ '+(EQ.sel?'Vendo só '+EQ.sel.length+' pessoa'+(EQ.sel.length>1?'s':''):'Escolher quem ver')+'</button><button id="parc-eq-rec" onclick="parcEqRecarregar()" style="border:1.5px solid var(--cb);background:transparent;color:var(--t);border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 Atualizar</button></div>';
+    if(EQ.painel){
+      h+='<div style="margin:4px 14px 10px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--cb);background:var(--p);"><div style="font-size:12px;color:var(--tm);margin-bottom:8px;">Marque só as pessoas que você quer acompanhar. Fica salvo neste navegador.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;">'+cand.map(function(x){return '<label style="display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer;font-size:13px;"><input type="checkbox" '+(EQ.sel&&EQ.sel.indexOf(x.k)>-1?'checked ':'')+'onchange="parcEqSel(\''+x.k+'\',this.checked)"/>'+(window.RSFoto?RSFoto.av(x.uid,x.nome,26):'')+'<span>'+esc(x.nome)+'</span></label>';}).join('')+'</div>'+(EQ.sel?'<button onclick="parcEqLimpar()" style="margin-top:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);border-radius:9px;padding:7px 14px;font-weight:700;cursor:pointer;font-family:inherit;">Mostrar todos de novo</button>':'')+'</div>';
+    }
     if(!vis.length)h+='<div style="padding:18px;text-align:center;color:var(--tm);font-size:13px;">Ninguém registrou clientes ainda. Assim que alguém registrar, aparece aqui.</div>';
     else{
       h+='<div style="padding:6px 8px 12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Consultor</th>'+cols.map(function(c){return '<th style="padding:8px 4px;font-size:11px;color:var(--tm);">'+c[1]+' '+c[2]+'</th>';}).join('')+'<th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Última aprovação</th></tr></thead><tbody>';
       vis.forEach(function(x){
         var c=x.c||{},dd=(x.rm&&typeof _parcDados!=='undefined'&&_parcDados[x.rm.uid])||(typeof _parcDados!=='undefined'&&_parcDados[x.uid])||{};
-        h+='<tr style="border-top:1px solid var(--cb);'+(x.reg?'':'opacity:.55;')+'"><td style="padding:9px 8px;font-weight:800;">'+esc(x.nome)+(x.reg?' <span style="font-size:10px;font-weight:700;color:var(--tm);">'+x.total+' cliente'+(x.total===1?'':'s')+'</span>':'')+'</td>';
+        h+='<tr style="border-top:1px solid var(--cb);'+(x.reg?'':'opacity:.55;')+'"><td style="padding:9px 8px;font-weight:800;"><span style="display:inline-flex;align-items:center;gap:9px;">'+(window.RSFoto?RSFoto.av(x.uid,x.nome,32):'')+'<span>'+esc(x.nome)+'</span></span>'+(x.reg?' <span style="font-size:10px;font-weight:700;color:var(--tm);">'+x.total+' cliente'+(x.total===1?'':'s')+'</span>':'')+'</td>';
         cols.forEach(function(k){
           var n=x.reg?(c[k[0]]||0):0,tip=(k[0]==='pre')?0:(parseInt(dd[k[0]])||0),val=Math.max(n,tip);
           var cl=val>0?'cursor:pointer;':'color:var(--tm);opacity:.5;';

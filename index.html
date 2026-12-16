@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-0925">
+<meta name="rs-build" content="2026-12-16-0935">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11052,8 +11052,9 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     }
     l.atualizadoEm=agora();delete l.semFicha;
     var dia=_parcISO(new Date()),ou=l.ownerUid,on=l.ownerNome;
-    K.form=null;salvar(l,'✅ Cliente registrado. Já está no seu histórico e nas Parciais').then(function(){return syncDia(ou,on,dia);}).then(render,render);
+    K.form=null;salvar(l,'✅ Cliente registrado. Já está no seu histórico e nas Parciais').then(function(){return syncDia(ou,on,dia);}).then(function(){render();voltaParciais();},function(){render();voltaParciais();});
   };
+  function voltaParciais(){try{var t=document.getElementById('tab-parciais');if(t&&t.style.display!=='none'&&window.parcPilotoAtualizar)parcPilotoAtualizar();}catch(e){}}
   window.cliComentar=function(id){
     var l=K.itens.filter(function(x){return x._id===id;})[0];var e=document.getElementById('cli-coment');if(!l||!e||!e.value.trim())return;
     l.comentarios=(l.comentarios||[]).concat([{uid:uid(),nome:meuNome(),em:agora(),txt:e.value.trim()}]);l.atualizadoEm=agora();
@@ -11063,7 +11064,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   window.cliExcluir=function(id){if(!confirm('Excluir este cliente e todo o histórico dele? Não tem volta.'))return;
     var l=K.itens.filter(function(x){return x._id===id;})[0];
     K.itens=K.itens.filter(function(x){return x._id!==id;});K.form=null;
-    col().doc(id).delete().then(function(){toast('Cliente excluído');if(l)syncDia(l.ownerUid,l.ownerNome,_parcISO(new Date()));render();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');render();});};
+    col().doc(id).delete().then(function(){toast('Cliente excluído');if(l)syncDia(l.ownerUid,l.ownerNome,_parcISO(new Date()));render();voltaParciais();}).catch(function(e){toast('Erro: '+e.message,'#c0392b');render();});};
   function zap(l,msg){var n=String(l.telefone||'').replace(/\D/g,'');if(n.length<10){toast('Telefone inválido','#c0392b');return;}if(n.indexOf('55')!==0)n='55'+n;window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');}
   window.cliZap=function(id){var l=K.itens.filter(function(x){return x._id===id;})[0];if(l)zap(l,'Olá, '+String(l.nome||'').split(' ')[0]+'! Tudo bem?');};
   window.cliZapSug=function(id){var l=K.itens.filter(function(x){return x._id===id;})[0];if(l)zap(l,msgPara(l));};
@@ -11155,13 +11156,13 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     contarDia:contarDia,
     contar:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).length;},
     abrir:function(u,e,dia){K.filtro=e||'todos';K.parou=false;K.dono=u||'';K.data=dia||'';K.busca='';aba('clientes',null);},
-    registrar:function(e){K.filtro='todos';K.dono='';K.data='';aba('clientes',null);setTimeout(function(){var go=function(){cliNovo(e);};if(K.ok)go();else carregar(go);},50);},
+    registrar:function(e){var go=function(){cliNovo(e);};if(K.ok)go();else carregar(go);},
     sincronizar:function(u,n,dia){return syncDia(u,n,dia);},
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},
     erro:function(){return K.erro||'';},
     popup:function(u,e,dia,nome){popup(u,e,dia,nome);},
-    abrirCliente:function(id){K.filtro='todos';K.dono='';K.data='';aba('clientes',null);setTimeout(function(){var go=function(){cliAbrir(id);};if(K.ok)go();else carregar(go);},50);},
+    abrirCliente:function(id){var go=function(){cliAbrir(id);};if(K.ok)go();else carregar(go);},
     ultimaAprovacao:function(u,dia){var best=null;K.itens.forEach(function(l){if(l.ownerUid!==u)return;(l.historico||[]).forEach(function(h){if(h.etapa==='aprovacao'&&diaLocal(h.em)===dia&&(!best||h.em>best.em))best={em:h.em,nome:l.nome||'',hora:hbr(h.em),analista:(h.d&&h.d.analista)||''};});});return best;},
     deAgendamento:deAgendamento
   };

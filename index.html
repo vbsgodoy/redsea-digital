@@ -11170,6 +11170,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       h+='<div style="font-size:11.5px;color:var(--tm);min-height:30px;">'+(nomes.length?nomes.slice(0,3).map(function(x){return '<a href="#" onclick="cliApi.abrirCliente(\''+x.id+'\');return false;" style="color:var(--t);font-weight:700;">'+esc(String(x.nome).split(' ')[0])+'</a>';}).join(', ')+(nomes.length>3?' +'+(nomes.length-3):''):(ok?'':'Falta '+(meta-n)+' para a meta'))+'</div>';
       h+='<button onclick="cliApi.registrar(\''+MAPA[k]+'\')" style="width:100%;margin-top:6px;padding:9px;border:none;border-radius:10px;background:'+COR[k]+';color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;">＋ Registrar</button></div>';
     });
+    var eu=document.getElementById('md-upgrade'),up=eu?(parseInt(eu.value)||0):(parseInt(((typeof _parcDados!=='undefined'&&_parcDados[u])||{}).upgrade)||0);
+    h+='<div style="border:1.5px solid '+(up>0?'#9333ea':'var(--cb)')+';border-radius:14px;padding:12px;'+(up>0?'background:rgba(147,51,234,.08);':'')+'"><div style="font-size:12px;font-weight:800;">🔁 Upgrades</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;color:#9333ea;">'+up+'</div><div style="font-size:11.5px;color:var(--tm);min-height:30px;margin-top:6px;">Cada upgrade vale 75% de uma venda.</div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="parcUpgrade(-1)" style="width:42px;padding:9px;border:1.5px solid var(--cb);border-radius:10px;background:transparent;color:var(--t);font-weight:900;cursor:pointer;font-size:15px;">−</button><button onclick="parcUpgrade(1)" style="flex:1;padding:9px;border:none;border-radius:10px;background:#9333ea;color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;">＋ Upgrade</button></div></div>';
     host.innerHTML=h+'</div></div>';
   }
   function equipe(){
@@ -11193,16 +11195,22 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     });
     host.innerHTML=h+'</tbody></table></div></div>';
   }
+  window.parcUpgrade=function(dl){var e=document.getElementById('md-upgrade');if(!e)return;e.value=Math.max(0,(parseInt(e.value)||0)+dl);if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();if(typeof meuDiaSalvar==='function')meuDiaSalvar();};
   function travaMeuDia(){
     var u=meu(),d=dia();if(!u||!d||!cliApi.ehPiloto(u))return;
     var c=cliApi.contarDia(u,d);
     [['campanha',c.campanha],['dados',c.dados],['aprovacoes',c.aprovacoes],['contratos',c.contratos],['vendas',c.vendas]].forEach(function(x){
-      var e=document.getElementById('md-'+x[0]);if(!e)return;e.value=x[1];e.readOnly=true;e.style.background='var(--p)';e.style.fontWeight='900';e.title='Vem dos clientes que você registrou. Use o ＋ da Missão do dia.';
+      var e=document.getElementById('md-'+x[0]);if(!e)return;e.value=x[1];e.readOnly=true;
     });
-    var hint=document.querySelector('#meu-dia .sh+div');if(hint&&hint.textContent.indexOf('Lance')>-1)hint.textContent='Os números vêm dos clientes que você registra na Missão do dia. Só os upgrades são digitados aqui.';
+    var host=document.getElementById('meu-dia');
+    if(host){
+      var cp=document.getElementById('md-campos');if(cp)cp.style.display='none';
+      var ac=host.querySelector('.aa');if(ac)ac.style.display='none';
+      var hint=host.querySelector('.sh+div');if(hint)hint.style.display='none';
+      var sh=host.querySelector('.sh');if(sh&&!sh.getAttribute('data-p')){sh.setAttribute('data-p','1');sh.innerHTML='<span class="emo">📊 </span>Análise da sua missão <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+'</span>';}
+    }
     if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();
   }
-  window.parcPilotoAtualizar=function(){if(typeof _parcRenderTabela==='function')try{_parcRenderTabela();}catch(e){}aplicar();if(typeof meuDiaRender==='function')try{meuDiaRender();}catch(e){}};
   function aplicar(){try{badges();missao();equipe();travaMeuDia();}catch(e){}}
   var origMD=window.meuDiaRender;
   if(origMD)window.meuDiaRender=function(){origMD.apply(this,arguments);if(window.cliApi&&cliApi.pronto())try{travaMeuDia();}catch(e){}};

@@ -9587,7 +9587,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     h+='</div>';
     // Vídeos
     var gar=A.gargalo&&soma?A.gargalo:(M.n?M.fraco:null);
-    h+='<style>.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}.rv-card{display:block;border-radius:14px;border:1px solid var(--cb);background:var(--c);overflow:hidden;text-decoration:none;color:var(--t);cursor:pointer;transition:transform .15s,box-shadow .15s;}.rv-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.16);}.rv-card:hover .rv-play{transform:scale(1.12);}.rv-play{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s;backdrop-filter:blur(2px);}.rv-t{font-size:13px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}</style>';
+    h+='<style>.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}.rv-card{display:block;border-radius:14px;border:1px solid var(--cb);background:var(--ce);overflow:hidden;text-decoration:none;color:var(--t);cursor:pointer;transition:transform .15s,box-shadow .15s;}.rv-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.16);}.rv-card:hover .rv-play{transform:scale(1.12);}.rv-play{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s;backdrop-filter:blur(2px);}.rv-t{font-size:13px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}</style>';
     h+='<div style="margin-top:14px;padding:16px;border-radius:18px;border:1px solid var(--cb);background:linear-gradient(180deg,rgba(22,163,74,.06),transparent 120px);">';
     h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><div style="font-size:16px;font-weight:900;">📺 Para evoluir hoje</div>'+(gar?'<span style="font-size:11px;font-weight:800;background:#16a34a;color:#fff;border-radius:99px;padding:4px 10px;">foco: '+esc(String(ROT[gar]).toLowerCase())+'</span>':'')+'<div style="flex:1;"></div><div style="font-size:11.5px;color:var(--tm);">Escolhidos pelo seu ponto mais fraco</div></div>';
     var vids=(_md.videos||[]),rec=vids.filter(function(v){return gar&&v.tag===gar;}).concat(vids.filter(function(v){return v.tag==='geral';})).map(function(v){return {t:v.titulo,url:v.url,o:'Vídeo do time'};});
@@ -10970,7 +10970,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var old=document.getElementById('cli-modal');var sc=old?old.scrollTop:0;if(old)old.remove();
     var m=document.createElement('div');m.id='cli-modal';m.style.cssText='position:fixed;inset:0;background:rgba(2,12,16,.6);z-index:9998;overflow:auto;padding:16px;';
     var novo=!l._id,ix=idxEt(l.etapa||'pre');
-    var h='<div style="max-width:640px;margin:0 auto;background:var(--c);color:var(--t);border-radius:18px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);">';
+    var h='<div style="max-width:640px;margin:0 auto;background:var(--ce);color:var(--t);border-radius:18px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);">';
     h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div style="font-size:17px;font-weight:900;">'+(novo?'➕ Registrar cliente':'👤 '+esc(l.nome||'Cliente'))+'</div><button onclick="cliFechar()" style="border:none;background:transparent;color:var(--t);font-size:22px;cursor:pointer;">✕</button></div>';
     if(!novo&&gestor()&&l.ownerUid!==uid())h+='<div style="font-size:12px;color:var(--tm);margin-bottom:10px;">Cliente de <b>'+esc(l.ownerNome||'')+'</b></div>';
     if(novo){
@@ -11105,6 +11105,48 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       salvar(l).then(function(){return syncDia(uid(),meuNome(),_parcISO(new Date()));}).then(function(){toast('📌 Cliente também registrado na aba Clientes (Aprovação). Complete telefone e ficha lá.');},function(){});
     });
   }
+  // ---------- janelinha rápida (sem sair da tela) ----------
+  var EMO={pre:'💬',campanha:'📣',dados:'📄',aprovacao:'📤',contrato:'✍️',venda:'🏆',perdido:'💤'};
+  window.cliPopFechar=function(){var m=document.getElementById('cli-pop');if(m)m.remove();document.removeEventListener('keydown',popEsc);};
+  function popEsc(ev){if(ev.key==='Escape')cliPopFechar();}
+  function popup(u,e,dia,nome){
+    cliPopFechar();
+    var m=document.createElement('div');m.id='cli-pop';
+    m.style.cssText='position:fixed;inset:0;background:rgba(2,12,16,.55);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);';
+    m.onclick=function(ev){if(ev.target===m)cliPopFechar();};
+    m.innerHTML='<div style="background:var(--ce);color:var(--t);border-radius:20px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden;"><div style="padding:30px;text-align:center;color:var(--tm);">Carregando…</div></div>';
+    document.body.appendChild(m);document.addEventListener('keydown',popEsc);
+    var go=function(){
+      var L=K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);});
+      var quem=nome||(L[0]&&L[0].ownerNome)||'';
+      var dd=(dia||'').split('-').reverse().join('/');
+      var h='<div style="padding:18px 20px 14px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;display:flex;gap:12px;align-items:center;"><div style="font-size:30px;">'+(EMO[e]||'👥')+'</div><div style="flex:1;"><div style="font-size:17px;font-weight:900;">'+esc(nomeEt(e||'')||'Clientes')+' · '+L.length+' cliente'+(L.length===1?'':'s')+'</div><div style="font-size:12px;opacity:.85;">'+esc(quem)+' · '+dd+'</div></div><button onclick="cliPopFechar()" style="width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;">✕</button></div>';
+      h+='<div style="padding:12px 16px;overflow:auto;flex:1;">';
+      if(!L.length)h+='<div style="padding:26px 10px;text-align:center;color:var(--tm);font-size:13px;">Nenhum cliente registrado nesta etapa neste dia.</div>';
+      L.forEach(function(l){
+        var he=(l.historico||[]).filter(function(x){return (!e||x.etapa===e)&&diaLocal(x.em)===dia;}).slice(-1)[0]||{};
+        var an=(he.d&&he.d.analista)||(e==='aprovacao'||!e?l.analista:'')||'';
+        var env=(he.d&&he.d.enviadoEm)||(e==='aprovacao'?l.enviadoEm:'')||'';
+        var tel=String(l.telefone||'').replace(/\D/g,'');
+        var det=[];
+        if(he.em)det.push('🕐 '+hbr(he.em));
+        if(an)det.push('👔 '+esc(an));
+        if(env){var dt=new Date(env);if(!isNaN(dt))det.push('📤 enviado às '+hbr(dt));}
+        if(l.modelo)det.push('🏍️ '+esc(l.modelo)+(l.credito?' · '+esc(l.credito):''));
+        if(l.profissao)det.push('💼 '+esc(l.profissao));
+        if(l.planoPremio)det.push('⭐ plano prêmio: '+esc(String(l.planoPremio)));
+        h+='<div style="border:1.5px solid var(--cb);border-radius:14px;padding:12px 14px;margin:8px 0;">';
+        h+='<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div><div style="font-size:15px;font-weight:900;">'+esc(l.nome||'(sem nome)')+'</div><div style="font-size:12px;color:var(--tm);margin-top:2px;">'+(l.telefone?esc(l.telefone):'sem telefone')+'</div></div><span style="font-size:11px;font-weight:800;background:var(--p);border-radius:99px;padding:3px 9px;white-space:nowrap;">hoje: '+esc(nomeEt(l.etapa))+'</span></div>';
+        if(det.length)h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">'+det.map(function(x){return '<span style="font-size:11.5px;border:1px solid var(--cb);border-radius:8px;padding:3px 8px;">'+x+'</span>';}).join('')+'</div>';
+        if(he.nota)h+='<div style="margin-top:8px;font-size:12.5px;color:var(--tm);font-style:italic;">“'+esc(he.nota)+'”</div>';
+        h+='<div style="margin-top:8px;font-size:12px;'+(l.ficha?'color:#16a34a;':'color:#d97706;')+'font-weight:700;">'+(l.ficha?'✅ Ficha anexada':(l.semFicha||['dados','aprovacao','contrato','venda'].indexOf(e)>-1?'⚠️ Falta a ficha':''))+'</div>';
+        h+='<div style="display:flex;gap:8px;margin-top:10px;">'+(tel?'<a href="https://wa.me/'+(tel.length<=11?'55'+tel:tel)+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:9px;border-radius:10px;background:#25D366;color:#06130E;font-weight:800;font-size:12.5px;text-decoration:none;">💬 WhatsApp</a>':'')+'<button onclick="cliPopFechar();cliApi.abrirCliente(\''+l._id+'\')" style="flex:1;padding:9px;border-radius:10px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">📂 Abrir ficha completa</button></div></div>';
+      });
+      h+='</div><div style="padding:12px 16px;border-top:1px solid var(--cb);display:flex;gap:8px;"><button onclick="cliPopFechar()" style="flex:1;padding:11px;border-radius:11px;border:1.5px solid var(--cb);background:transparent;color:var(--t);font-weight:800;cursor:pointer;font-family:inherit;">Fechar</button><button onclick="cliPopFechar();cliApi.abrir(\''+u+'\',\''+(e||'')+'\',\''+(dia||'')+'\')" style="flex:1.3;padding:11px;border-radius:11px;border:none;background:var(--v);color:#fff;font-weight:900;cursor:pointer;font-family:inherit;">Ver na aba Clientes →</button></div>';
+      var box=m.firstChild;if(box)box.innerHTML=h;
+    };
+    if(K.ok)go();else carregar(go);
+  }
   window.cliApi={
     pronto:function(){return K.ok&&!K.erro;},
     garantir:function(cb){if(K.ok){cb&&cb();return;}carregar(cb);},
@@ -11116,6 +11158,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     sincronizar:function(u,n,dia){return syncDia(u,n,dia);},
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},
+    popup:function(u,e,dia,nome){popup(u,e,dia,nome);},
     abrirCliente:function(id){K.filtro='todos';K.dono='';K.data='';aba('clientes',null);setTimeout(function(){var go=function(){cliAbrir(id);};if(K.ok)go();else carregar(go);},50);},
     ultimaAprovacao:function(u,dia){var best=null;K.itens.forEach(function(l){if(l.ownerUid!==u)return;(l.historico||[]).forEach(function(h){if(h.etapa==='aprovacao'&&diaLocal(h.em)===dia&&(!best||h.em>best.em))best={em:h.em,nome:l.nome||'',hora:hbr(h.em),analista:(h.d&&h.d.analista)||''};});});return best;},
     deAgendamento:deAgendamento
@@ -11147,7 +11190,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
         var v=parseInt(inp.value)||0;
         b.style.cssText='font-size:10.5px;font-weight:800;cursor:pointer;margin-top:2px;white-space:nowrap;color:'+(n>=v&&v>0?'#16a34a':(n>0?'#d97706':'var(--tm)'))+';';
         b.textContent='👥 '+n+(piloto?'':(v?'/'+v:''));
-        b.onclick=function(){cliApi.abrir(m.uid,MAPA[c],d);};td.appendChild(b);
+        b.onclick=function(){cliApi.popup(m.uid,MAPA[c],d,m.nome);};td.appendChild(b);
       });
     });
     // prêmio / normal derivados para quem está no piloto
@@ -11170,14 +11213,14 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var h='<div style="border-radius:20px;overflow:hidden;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);">';
     h+='<div style="background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;"><div>'+anel(geral)+'</div><div style="flex:1;min-width:200px;"><div style="font-size:11px;font-weight:800;letter-spacing:2px;opacity:.85;">MISSÃO DO DIA · '+d.split('-').reverse().join('/')+'</div><div style="font-size:19px;font-weight:900;margin-top:3px;line-height:1.25;">'+msg+'</div><div style="font-size:12px;opacity:.85;margin-top:6px;">Aqui não se soma número: cada ponto é um cliente com histórico e ficha.</div></div>';
     h+='<button onclick="cliApi.registrar(\'pre\')" style="background:#fff;color:#0f766e;border:none;border-radius:12px;padding:12px 16px;font-weight:900;cursor:pointer;font-size:13px;">➕ Pré-campanha</button></div>';
-    h+='<div style="background:var(--c);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;">';
+    h+='<div style="background:var(--ce);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;">';
     Object.keys(METAS).forEach(function(k){
       var n=c[k]||0,meta=METAS[k],ok=n>=meta,nomes=cliApi.nomesDia(u,MAPA[k],d);
       h+='<div style="border:1.5px solid '+(ok?'#16a34a':'var(--cb)')+';border-radius:14px;padding:12px;'+(ok?'background:rgba(22,163,74,.08);':'')+'">';
       h+='<div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;font-weight:800;">'+ROT[k][0]+' '+ROT[k][1]+'</div>'+(ok?'<span style="font-size:15px;">✅</span>':'')+'</div>';
-      h+='<div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;color:'+COR[k]+';">'+n+'<span style="font-size:14px;color:var(--tm);font-weight:700;"> / '+meta+'</span></div>';
+      h+='<div onclick="cliApi.popup(\''+u+'\',\''+MAPA[k]+'\',\''+d+'\')" title="Ver os clientes" style="cursor:pointer;font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;color:'+COR[k]+';">'+n+'<span style="font-size:14px;color:var(--tm);font-weight:700;"> / '+meta+'</span></div>';
       h+='<div style="height:8px;border-radius:5px;background:var(--cb);margin:7px 0;overflow:hidden;"><div style="height:100%;width:'+Math.round(pc[k]*100)+'%;background:'+COR[k]+';border-radius:5px;transition:width .4s;"></div></div>';
-      h+='<div style="font-size:11.5px;color:var(--tm);min-height:30px;">'+(nomes.length?nomes.slice(0,3).map(function(x){return '<a href="#" onclick="cliApi.abrirCliente(\''+x.id+'\');return false;" style="color:var(--t);font-weight:700;">'+esc(String(x.nome).split(' ')[0])+'</a>';}).join(', ')+(nomes.length>3?' +'+(nomes.length-3):''):(ok?'':'Falta '+(meta-n)+' para a meta'))+'</div>';
+      h+='<div style="font-size:11.5px;color:var(--tm);min-height:30px;">'+(nomes.length?nomes.slice(0,3).map(function(x){return '<a href="#" onclick="cliApi.popup(\''+u+'\',\''+MAPA[k]+'\',\''+d+'\');return false;" style="color:var(--t);font-weight:700;">'+esc(String(x.nome).split(' ')[0])+'</a>';}).join(', ')+(nomes.length>3?' <a href="#" onclick="cliApi.popup(\''+u+'\',\''+MAPA[k]+'\',\''+d+'\');return false;" style="color:var(--tm);font-weight:800;">+'+(nomes.length-3)+'</a>':''):(ok?'':'Falta '+(meta-n)+' para a meta'))+'</div>';
       h+='<button onclick="cliApi.registrar(\''+MAPA[k]+'\')" style="width:100%;margin-top:6px;padding:9px;border:none;border-radius:10px;background:'+COR[k]+';color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;">＋ Registrar</button></div>';
     });
     var eu=document.getElementById('md-upgrade'),up=eu?(parseInt(eu.value)||0):(parseInt(((typeof _parcDados!=='undefined'&&_parcDados[u])||{}).upgrade)||0);
@@ -11198,7 +11241,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       h+='<tr style="border-top:1px solid var(--cb);"><td style="padding:9px 8px;font-weight:800;">'+esc(m.nome)+(piloto?' <span title="No piloto de clientes" style="font-size:10px;background:#16a34a;color:#fff;border-radius:5px;padding:1px 5px;">piloto</span>':'')+'</td>';
       cols.forEach(function(x){
         var n=cliApi.contar(m.uid,MAPA[x[0]],d),tipado=parseInt(dd[x[0]])||0,val=piloto?(c[x[0]]||0):tipado;
-        h+='<td style="text-align:center;padding:6px 2px;"><a href="#" onclick="cliApi.abrir(\''+m.uid+'\',\''+MAPA[x[0]]+'\',\''+d+'\');return false;" style="font-size:20px;font-weight:900;color:'+COR[x[0]]+';text-decoration:none;">'+val+'</a>'+(piloto?'':'<div style="font-size:10px;color:'+(n>=val&&val>0?'#16a34a':n>0?'#d97706':'var(--tm)')+';">👥 '+n+'/'+val+'</div>')+'</td>';
+        h+='<td style="text-align:center;padding:6px 2px;"><a href="#" onclick="cliApi.popup(\''+m.uid+'\',\''+MAPA[x[0]]+'\',\''+d+'\',\''+esc(m.nome).replace(/'/g,'')+'\');return false;" style="font-size:20px;font-weight:900;color:'+COR[x[0]]+';text-decoration:none;">'+val+'</a>'+(piloto?'':'<div style="font-size:10px;color:'+(n>=val&&val>0?'#16a34a':n>0?'#d97706':'var(--tm)')+';">👥 '+n+'/'+val+'</div>')+'</td>';
       });
       var ap=cliApi.ultimaAprovacao(m.uid,d);
       h+='<td style="padding:6px 8px;font-size:11.5px;color:var(--tm);">'+(ap?'<b style="color:var(--t);">'+esc(ap.nome.split(' ')[0])+'</b> às '+esc(ap.hora)+(ap.analista?' · '+esc(ap.analista):''):'—')+'</td></tr>';

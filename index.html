@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1125">
+<meta name="rs-build" content="2026-12-16-1150">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11274,6 +11274,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},
     erro:function(){return K.erro||'';},
+    donos:function(){var m={};K.itens.forEach(function(l){if(!l.ownerUid)return;var o=m[l.ownerUid]||(m[l.ownerUid]={uid:l.ownerUid,nome:l.ownerNome||'',total:0,ultimo:''});o.total++;if(l.ownerNome)o.nome=l.ownerNome;var t=l.atualizadoEm||l.criadoEm||'';if(t>o.ultimo)o.ultimo=t;});return Object.keys(m).map(function(k){return m[k];});},
+    recarregar:function(cb){K.carregando=false;K.ok=false;carregar(cb);},
     diag:function(){return {uid:uid(),nome:meuNome(),piloto:ehPiloto(uid()),todos:!!K.piloto.todos,uids:(K.piloto.uids||[]).slice(),erro:K.erro||'',clientes:K.itens.length,time:_timeAtual};},
     popup:function(u,e,dia,nome){popup(u,e,dia,nome);},
     abrirCliente:function(id){var go=function(){cliAbrir(id);};if(K.ok)go();else carregar(go);},
@@ -11346,26 +11348,50 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     h+='<div style="border:1.5px solid '+(up>0?'#9333ea':'var(--cb)')+';border-radius:14px;padding:12px;'+(up>0?'background:rgba(147,51,234,.08);':'')+'"><div style="font-size:12px;font-weight:800;">🔁 Upgrades</div><div style="font-size:30px;font-weight:900;line-height:1.1;margin-top:4px;color:#9333ea;">'+up+'</div><div style="font-size:11.5px;color:var(--tm);min-height:30px;margin-top:6px;">Cada upgrade vale 75% de uma venda.</div><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="parcUpgrade(-1)" style="width:42px;padding:9px;border:1.5px solid var(--cb);border-radius:10px;background:transparent;color:var(--t);font-weight:900;cursor:pointer;font-size:15px;">−</button><button onclick="parcUpgrade(1)" style="flex:1;padding:9px;border:none;border-radius:10px;background:#9333ea;color:#fff;font-weight:900;cursor:pointer;font-size:12.5px;font-family:inherit;">＋ Upgrade</button></div></div>';
     host.innerHTML=h+'</div></div>';
   }
+  var EQ={todos:false,t:null};
+  function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,'').trim();}
+  // mesma pessoa? ("Leonardo C." = "Leonardo Costa"): primeiro nome igual e inicial do último sobrenome igual
+  function mesmo(a,b){var x=nz(a).split(/\s+/).filter(Boolean),y=nz(b).split(/\s+/).filter(Boolean);if(!x.length||!y.length)return false;if(x.join(' ')===y.join(' '))return true;if(x[0]!==y[0])return false;if(x.length===1||y.length===1)return true;return x[x.length-1][0]===y[y.length-1][0];}
+  window.parcEqTodos=function(v){EQ.todos=!!v;equipe();};
+  window.parcEqRecarregar=function(){var b=document.getElementById('parc-eq-rec');if(b)b.textContent='Atualizando…';cliApi.recarregar(function(){equipe();});};
   function equipe(){
     var host=document.getElementById('parc-equipe');
     if(!host){var ref=document.getElementById('meu-dia');if(!ref||!ref.parentNode)return;host=document.createElement('div');host.id='parc-equipe';ref.parentNode.insertBefore(host,ref);}
     if(!(typeof _isGestorDoTime==='function'&&_isGestorDoTime(meu()))){host.innerHTML='';return;}
     var d=dia(),ms=(typeof _parcMembros!=='undefined'?_parcMembros:[]);
-    var cols=[['campanha','📣','Camp.'],['dados','📄','Fichas'],['aprovacoes','📤','Aprov.'],['contratos','✍️','Contr.'],['vendas','🏆','Vendas']];
-    var pil=ms.filter(function(m){return cliApi.ehPiloto(m.uid);}).length;
-    var bar='';
-    var h=bar+'<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">👥 </span>O dia do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+' · clique em um número para ver os clientes</span></div><div style="padding:6px 8px 12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Vendedor</th>'+cols.map(function(c){return '<th style="padding:8px 4px;font-size:11px;color:var(--tm);">'+c[1]+' '+c[2]+'</th>';}).join('')+'<th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Última aprovação</th></tr></thead><tbody>';
-    ms.forEach(function(m){
-      var piloto=cliApi.ehPiloto(m.uid),c=cliApi.contarDia(m.uid,d),dd=(typeof _parcDados!=='undefined'&&_parcDados[m.uid])||{};
-      h+='<tr style="border-top:1px solid var(--cb);"><td style="padding:9px 8px;font-weight:800;">'+esc(m.nome)+(piloto?' <span title="No piloto de clientes" style="font-size:10px;background:#16a34a;color:#fff;border-radius:5px;padding:1px 5px;">piloto</span>':'')+'</td>';
-      cols.forEach(function(x){
-        var n=cliApi.contar(m.uid,MAPA[x[0]],d),tipado=parseInt(dd[x[0]])||0,val=piloto?(c[x[0]]||0):Math.max(tipado,c[x[0]]||0);
-        h+='<td style="text-align:center;padding:6px 2px;"><a href="#" onclick="cliApi.popup(\''+m.uid+'\',\''+MAPA[x[0]]+'\',\''+d+'\',\''+esc(m.nome).replace(/'/g,'')+'\');return false;" style="font-size:20px;font-weight:900;color:'+COR[x[0]]+';text-decoration:none;">'+val+'</a>'+(piloto?'':'<div style="font-size:10px;color:'+(n>=val&&val>0?'#16a34a':n>0?'#d97706':'var(--tm)')+';">👥 '+n+'/'+val+'</div>')+'</td>';
-      });
-      var ap=cliApi.ultimaAprovacao(m.uid,d);
-      h+='<td style="padding:6px 8px;font-size:11.5px;color:var(--tm);">'+(ap?'<b style="color:var(--t);">'+esc(ap.nome.split(' ')[0])+'</b> às '+esc(ap.hora)+(ap.analista?' · '+esc(ap.analista):''):'—')+'</td></tr>';
+    var cols=[['pre','💬','Pré'],['campanha','📣','Camp.'],['dados','📄','Fichas'],['aprovacoes','📤','Aprov.'],['contratos','✍️','Contr.'],['vendas','🏆','Vendas']];
+    var M2={pre:'pre',campanha:'campanha',dados:'dados',aprovacoes:'aprovacao',contratos:'contrato',vendas:'venda'};
+    var C2={pre:'#64748b',campanha:COR.campanha,dados:COR.dados,aprovacoes:COR.aprovacoes,contratos:COR.contratos,vendas:COR.vendas};
+    // 1) quem REGISTROU clientes (vem dos próprios registros: ID e nome reais)
+    var linhas=cliApi.donos().map(function(o){
+      var rm=ms.filter(function(m){return m.uid===o.uid;})[0]||ms.filter(function(m){return mesmo(m.nome,o.nome);})[0];
+      return {uid:o.uid,nome:o.nome||(rm&&rm.nome)||'(sem nome)',total:o.total,ultimo:o.ultimo,reg:true,rm:rm};
     });
-    host.innerHTML=h+'</tbody></table></div></div>';
+        // 2) quem ainda não registrou nada (só com "todo o time")
+    var semReg=ms.filter(function(m){return !linhas.some(function(x){return x.uid===m.uid||mesmo(x.nome,m.nome);});}).map(function(m){return {uid:m.uid,nome:m.nome,total:0,ultimo:'',reg:false,rm:m};});
+    var lista=linhas.map(function(x){x.c=cliApi.contarDia(x.uid,d);x.soma=(x.c.pre||0)+(x.c.campanha||0)+(x.c.dados||0)+(x.c.aprovacoes||0)+(x.c.contratos||0)+(x.c.vendas||0);return x;});
+    lista.sort(function(a,b){return (b.soma-a.soma)||String(b.ultimo).localeCompare(String(a.ultimo));});
+    var hojeAtivos=lista.filter(function(x){return x.soma>0;}).length;
+    var vis=EQ.todos?lista.concat(semReg):lista;
+    var h='<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">👥 </span>O dia do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+' · clique em um número para ver os clientes</span></div>';
+    h+='<div style="padding:4px 14px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;"><b>'+hojeAtivos+'</b> '+(hojeAtivos===1?'pessoa registrou':'pessoas registraram')+' clientes neste dia · '+lista.length+' já usam o sistema · <label style="display:flex;gap:6px;align-items:center;cursor:pointer;margin-left:auto;"><input type="checkbox" '+(EQ.todos?'checked ':'')+'onchange="parcEqTodos(this.checked)"/> mostrar todo o time ('+semReg.length+' sem registro)</label><button id="parc-eq-rec" onclick="parcEqRecarregar()" style="border:1.5px solid var(--cb);background:transparent;color:var(--t);border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 Atualizar</button></div>';
+    if(!vis.length)h+='<div style="padding:18px;text-align:center;color:var(--tm);font-size:13px;">Ninguém registrou clientes ainda. Assim que alguém registrar, aparece aqui.</div>';
+    else{
+      h+='<div style="padding:6px 8px 12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Consultor</th>'+cols.map(function(c){return '<th style="padding:8px 4px;font-size:11px;color:var(--tm);">'+c[1]+' '+c[2]+'</th>';}).join('')+'<th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Última aprovação</th></tr></thead><tbody>';
+      vis.forEach(function(x){
+        var c=x.c||{},dd=(x.rm&&typeof _parcDados!=='undefined'&&_parcDados[x.rm.uid])||(typeof _parcDados!=='undefined'&&_parcDados[x.uid])||{};
+        h+='<tr style="border-top:1px solid var(--cb);'+(x.reg?'':'opacity:.55;')+'"><td style="padding:9px 8px;font-weight:800;">'+esc(x.nome)+(x.reg?' <span style="font-size:10px;font-weight:700;color:var(--tm);">'+x.total+' cliente'+(x.total===1?'':'s')+'</span>':'')+'</td>';
+        cols.forEach(function(k){
+          var n=x.reg?(c[k[0]]||0):0,tip=(k[0]==='pre')?0:(parseInt(dd[k[0]])||0),val=Math.max(n,tip);
+          var cl=val>0?'cursor:pointer;':'color:var(--tm);opacity:.5;';
+          h+='<td style="text-align:center;padding:6px 2px;"><a href="#" '+(x.reg&&n>0?'onclick="cliApi.popup(\''+x.uid+'\',\''+M2[k[0]]+'\',\''+d+'\',\''+esc(x.nome).replace(/'/g,'')+'\');return false;"':'onclick="return false;"')+' style="font-size:20px;font-weight:900;color:'+(val>0?C2[k[0]]:'var(--tm)')+';text-decoration:none;'+cl+'">'+val+'</a>'+(val>n?'<div style="font-size:10px;color:#d97706;" title="Número digitado sem clientes registrados">⚠️ '+n+' reg.</div>':'')+'</td>';
+        });
+        var ap=x.reg?cliApi.ultimaAprovacao(x.uid,d):null;
+        h+='<td style="padding:6px 8px;font-size:11.5px;color:var(--tm);">'+(ap?'<b style="color:var(--t);">'+esc(ap.nome.split(' ')[0])+'</b> às '+esc(ap.hora)+(ap.analista?' · '+esc(ap.analista):''):'—')+'</td></tr>';
+      });
+      h+='</tbody></table></div>';
+    }
+    host.innerHTML=h+'</div>';
   }
   window.parcUpgrade=function(dl){var e=document.getElementById('md-upgrade');if(!e)return;e.value=Math.max(0,(parseInt(e.value)||0)+dl);if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();if(typeof meuDiaSalvar==='function')meuDiaSalvar();};
   function travaMeuDia(){
@@ -11383,6 +11409,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     }
     if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();
   }
+  if(!window.__eqTimer)window.__eqTimer=setInterval(function(){try{var t=document.getElementById('tab-parciais');if(t&&t.style.display!=='none'&&!document.hidden&&window.cliApi&&cliApi.pronto()&&typeof _isGestorDoTime==='function'&&_isGestorDoTime(meu()))cliApi.recarregar(function(){aplicar();});}catch(e){}},60000);
   window.parcPilotoAtualizar=function(){if(typeof _parcRenderTabela==='function')try{_parcRenderTabela();}catch(e){}aplicar();if(typeof meuDiaRender==='function')try{meuDiaRender();}catch(e){}};
   function erroBox(){
     var ref=document.getElementById('meu-dia');if(!ref||!ref.parentNode)return;

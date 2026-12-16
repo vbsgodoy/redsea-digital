@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1520">
+<meta name="rs-build" content="2026-12-16-1545">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -611,24 +611,24 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
   </div>
   <nav class="sb-nav">
     <div class="sb-nav-item" id="nav-gestor" style="display:none;background:linear-gradient(90deg,rgba(8,145,178,0.18),transparent);border-left:3px solid var(--v);font-weight:800;color:var(--v);" onclick="aba('gestor',this)"><span class="sb-dot"></span><img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Crown/3D/crown_3d.png" style="width:20px;height:20px;vertical-align:middle;margin-right:6px;" onerror="this.outerHTML='👑'"/>Painel do Gestor<span id="nav-gestor-badge" style="display:none;background:#dc2626;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:10px;margin-left:8px;"></span></div>
-    <div class="sb-nav-item active" onclick="aba('hall',this)"><span class="sb-dot"></span>Hall</div>
-    <div class="sb-nav-item" onclick="aba('estudos',this)"><span class="sb-dot"></span>Estudos</div>
-    <div class="sb-nav-item" onclick="aba('scripts',this)"><span class="sb-dot"></span>Scripts</div>
-    <div class="sb-nav-item" onclick="aba('proposta',this)"><span class="sb-dot"></span>Proposta</div>
-    <div class="sb-nav-item" onclick="aba('apresentacao',this)"><span class="sb-dot"></span>Apresentação</div>
-    <div class="sb-nav-item" onclick="aba('simulacao',this)"><span class="sb-dot"></span>Simulador de Financiamento</div>
-    <div class="sb-nav-item" onclick="aba('agendamento',this)"><span class="sb-dot"></span>Agendamento</div>
-    <div class="sb-nav-item" onclick="aba('aprovacao',this)"><span class="sb-dot"></span>Analise de Lance</div>
-    <div class="sb-nav-item" onclick="aba('pagamento',this)"><span class="sb-dot"></span>Pagamento</div>
-    <div class="sb-nav-item" onclick="aba('boasvindas',this)"><span class="sb-dot"></span>Pos-Venda</div>
-    <div class="sb-nav-item" onclick="aba('campanhas',this)"><span class="sb-dot"></span>Campanhas</div>
-    <div class="sb-nav-item" onclick="aba('historico',this)"><span class="sb-dot"></span>Historico</div>
-    <div class="sb-nav-item" onclick="aba('equipe',this)" style="display:none;"><span class="sb-dot"></span>Equipe</div>
     <div class="sb-nav-item" onclick="aba('agenda',this)"><span class="sb-dot"></span>Agenda</div>
-    <div class="sb-nav-item" onclick="aba('comissao',this)"><span class="sb-dot"></span>Projeção</div>
-    <div class="sb-nav-item" onclick="aba('parciais',this)"><span class="sb-dot"></span>Parciais</div>
-    <div class="sb-nav-item" onclick="aba('desafios',this)"><span class="sb-dot"></span>Desafios</div>
+    <div class="sb-nav-item" onclick="aba('agendamento',this)"><span class="sb-dot"></span>Agendamento</div>
+    <div class="sb-nav-item" onclick="aba('aprovacao',this)"><span class="sb-dot"></span>Análise de Lance</div>
+    <div class="sb-nav-item" onclick="aba('apresentacao',this)"><span class="sb-dot"></span>Apresentação</div>
+    <div class="sb-nav-item" onclick="aba('campanhas',this)"><span class="sb-dot"></span>Campanhas</div>
     <div class="sb-nav-item" onclick="aba('clientes',this)"><span class="sb-dot"></span>Clientes</div>
+    <div class="sb-nav-item" onclick="aba('desafios',this)"><span class="sb-dot"></span>Desafios</div>
+    <div class="sb-nav-item" onclick="aba('equipe',this)" style="display:none;"><span class="sb-dot"></span>Equipe</div>
+    <div class="sb-nav-item" onclick="aba('estudos',this)"><span class="sb-dot"></span>Estudos</div>
+    <div class="sb-nav-item active" onclick="aba('hall',this)"><span class="sb-dot"></span>Hall</div>
+    <div class="sb-nav-item" onclick="aba('historico',this)"><span class="sb-dot"></span>Histórico</div>
+    <div class="sb-nav-item" onclick="aba('pagamento',this)"><span class="sb-dot"></span>Pagamento</div>
+    <div class="sb-nav-item" onclick="aba('parciais',this)"><span class="sb-dot"></span>Parciais</div>
+    <div class="sb-nav-item" onclick="aba('boasvindas',this)"><span class="sb-dot"></span>Pós-Venda</div>
+    <div class="sb-nav-item" onclick="aba('comissao',this)"><span class="sb-dot"></span>Projeção</div>
+    <div class="sb-nav-item" onclick="aba('proposta',this)"><span class="sb-dot"></span>Proposta</div>
+    <div class="sb-nav-item" onclick="aba('scripts',this)"><span class="sb-dot"></span>Scripts</div>
+    <div class="sb-nav-item" onclick="aba('simulacao',this)"><span class="sb-dot"></span>Simulador de Financiamento</div>
   </nav>
   <div class="sb-footer" style="flex-wrap:wrap;">
     <button id="theme-toggle" onclick="alternarTema()" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--cb);background:var(--ce);cursor:pointer;margin-bottom:8px;color:var(--t);font-size:12px;font-weight:600;transition:all 0.2s;" title="Alternar tema claro/escuro">
@@ -1321,7 +1321,7 @@ html[data-visual="novo"] #agd-texto,html[data-visual="novo"] #prop-texto{backgro
   </div><!-- /page-content -->
 </div>
 <div id="tab-parciais" class="tp" style="display:none;">
-  <div class="topbar"><div class="topbar-title">Parciais</div><div class="topbar-sub" id="parc-subtitulo">Minha parcial</div></div>
+  <div class="topbar"><div class="topbar-title">Parciais</div><div class="topbar-sub" id="parc-subtitulo">Minha parcial</div><button id="parc-solo-btn" onclick="parcJanela()" title="Abre a Parciais numa janela só dela, que fica aberta enquanto você usa o resto do Red Sea" style="margin-left:auto;padding:8px 14px;border-radius:10px;border:1.5px solid var(--v);background:transparent;color:var(--v);font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;">🪟 Abrir em janela separada</button></div>
   <div class="page-content">
 
     <!-- Seletor -->
@@ -11632,6 +11632,35 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       var im=new Image();im.onload=function(){imgs[i]=im;if(++done===n)go();};im.onerror=function(){if(++done===n)go();};im.src=src;
     });
   };
+})();
+</script>
+<script>
+(function(){
+  var solo=/[?&]solo=parciais/.test(location.search);
+  window.parcJanela=function(){
+    var w=window.open(location.pathname+'?solo=parciais','rs_parciais','popup=yes,width=1180,height=860');
+    if(!w){toast('O navegador bloqueou a janela. Libere pop-ups para este site e clique de novo.','#c0392b');return;}
+    try{w.focus();}catch(e){}
+    toast('Parciais aberta em outra janela. Pode deixar ela lá 👍');
+  };
+  if(!solo)return;
+  document.documentElement.classList.add('rs-solo');
+  var st=document.createElement('style');
+  st.textContent='.rs-solo .sidebar{display:none!important}.rs-solo .main-area{margin-left:0!important}.rs-solo #parc-solo-btn{display:none!important}.rs-solo .tp:not(#tab-parciais){display:none!important}';
+  document.head.appendChild(st);
+  document.title='Parciais · Red Sea';
+  var ant=null;try{ant=localStorage.getItem('rsd_ultima_aba');}catch(e){}
+  var n=0,t=setInterval(function(){
+    n++;
+    var sh=document.getElementById('app-shell');
+    if(sh&&sh.style.display!=='none'&&typeof _currentUID!=='undefined'&&_currentUID&&typeof aba==='function'){
+      clearInterval(t);aba('parciais',null);
+      try{if(ant===null)localStorage.removeItem('rsd_ultima_aba');else localStorage.setItem('rsd_ultima_aba',ant);}catch(e){}
+    }
+    if(n>240)clearInterval(t);
+  },500);
+  // se a aba abrir sozinha em outra tela (ex.: atalhos internos), volta para a Parciais
+  var oa=window.aba;window.aba=function(id,el){return oa.call(this,'parciais',null);};
 })();
 </script>
 </body>

@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções auxiliares ----------
+    function logado() {
+      return request.auth != null;
+    }
+    // gestores de todos os times (mesmos UIDs de TIMES_CONFIG no index.html)
+    function gestorGeral() {
+      return logado() && request.auth.uid in [
+        'PlKKgHHFTFUuMc0TrMQsZIXHpyz2',
+        '4CHMJ2EJYYhJTNfQGPokrYt2fHE2',
+        'LBriG9ecE3XSA9BZhJ2vEPiHDpn2',
+        'JcTx6OSpJ2XnFG7BylIuA6OxTli1'
+      ];
+    }
+    // gestor do time informado (usado nos clientes, que são dados sensíveis)
+    function gestorDoTime(time) {
+      return logado() && (
+        (time == 'camaleoes' && request.auth.uid in ['PlKKgHHFTFUuMc0TrMQsZIXHpyz2', '4CHMJ2EJYYhJTNfQGPokrYt2fHE2']) ||
+        (time == 'fenix'     && request.auth.uid == 'LBriG9ecE3XSA9BZhJ2vEPiHDpn2') ||
+        (time == 'panteras'  && request.auth.uid == 'JcTx6OSpJ2XnFG7BylIuA6OxTli1')
+      );
+    }
+
+    // ---------- usuários (dados privados de cada pessoa) ----------
+    match /usuarios/{uid} {
+      allow create: if logado() && request.auth.uid == uid;
+      allow read: if logado() && (request.auth.uid == uid || gestorGeral());
+      allow update: if logado() && (
+        request.auth.uid == uid ||
+        gestorGeral() ||
+        // qualquer pessoa logada pode entregar um agendamento na caixa de entrada de outra
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['agendaRecebida'])
+      );
+      allow delete: if gestorGeral();
+    }
+
+    // ---------- perfis públicos (nome, time, aniversário) ----------
+    match /perfis_publicos/{uid} {
+      allow read: if logado();
+      allow create, update: if logado() && (request.auth.uid == uid || gestorGeral());
+      allow delete: if gestorGeral();
+    }
+
+    // ---------- configurações (roster, vídeos, desafios do time, apresentação) ----------
+    match /config/{docId} {
+      allow read: if logado();
+      allow write: if gestorGeral();
+    }
+
+    // ---------- parciais, agendamentos compartilhados e duelos pessoais ----------
+    match /parciais/{docId} {
+      allow read, write: if logado();
+    }
+
+    // ---------- mural ----------
+    match /mural/{postId} {
+      allow read: if logado();
+      allow create, update: if logado();
+      allow delete: if gestorGeral() || (logado() && resource.data.uid == request.auth.uid);
+    }
+
+    // ---------- clientes (leads): dado sensível ----------
+    // cada pessoa lê e edita só os seus; o gestor do time lê, comenta e edita os do time
+    match /leads/{id} {
+      allow create: if logado()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.teamId is string;
+      allow read, update, delete: if logado() && (
+        resource.data.ownerUid == request.auth.uid ||
+        gestorDoTime(resource.data.teamId)
+      );
+    }
+
+    // tudo que não está listado acima fica bloqueado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

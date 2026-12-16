@@ -10520,13 +10520,11 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var outros=para.filter(function(u){return u!==meuUID();});
     var relatorio=Promise.all(outros.map(function(u){
       var m=(st.membros||[]).filter(function(x){return x.uid===u;})[0],nome=m?m.nome:u,upd={};upd['agendaRecebida.'+id]=docPlano;
-      return db.collection('usuarios').doc(u).get().then(function(ud){
-        if(!ud.exists)return '❌ <b>'+esc(nome)+'</b>: perfil não encontrado no sistema (o cadastro dele está com outro login).';
-        var v=ud.data().agendaVersao;
-        return db.collection('usuarios').doc(u).update(upd).then(function(){
-          return v?'✅ <b>'+esc(nome)+'</b>: enviado. Já usa a versão nova e recebe ao abrir/atualizar o Red Sea.':'✅ <b>'+esc(nome)+'</b>: enviado, mas ele <b>ainda não abriu a versão nova</b> do Red Sea. Peça para dar Ctrl+Shift+R.';
-        });
-      }).catch(function(e){return '❌ <b>'+esc(nome)+'</b>: não consegui entregar ('+esc(e.message)+').';});
+      return db.collection('usuarios').doc(u).update(upd).then(function(){
+        return '✅ <b>'+esc(nome)+'</b>: enviado. Ele recebe ao abrir ou atualizar o Red Sea (Ctrl+Shift+R).';
+      }).catch(function(e){
+        if(e&&(e.code==='not-found'||/no document|not found/i.test(e.message||'')))return '❌ <b>'+esc(nome)+'</b>: perfil não encontrado no sistema (o cadastro dele está com outro login).';
+        return '❌ <b>'+esc(nome)+'</b>: não consegui entregar ('+esc(e.message)+').';});
     }));
     colecao().doc(id).set(doc).then(function(){
       toast('✅ Agendado!');

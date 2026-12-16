@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<meta name="rs-build" content="2026-12-16-0925">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11158,6 +11159,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     sincronizar:function(u,n,dia){return syncDia(u,n,dia);},
     todosPilotos:function(){return (typeof _parcMembros!=='undefined'?_parcMembros:[]).filter(function(m){return ehPiloto(m.uid);});},
     nomesDia:function(u,e,dia){return K.itens.filter(function(l){return l.ownerUid===u&&noDia(l,e,dia);}).map(function(l){return {id:l._id,nome:l.nome};});},
+    erro:function(){return K.erro||'';},
     popup:function(u,e,dia,nome){popup(u,e,dia,nome);},
     abrirCliente:function(id){K.filtro='todos';K.dono='';K.data='';aba('clientes',null);setTimeout(function(){var go=function(){cliAbrir(id);};if(K.ok)go();else carregar(go);},50);},
     ultimaAprovacao:function(u,dia){var best=null;K.itens.forEach(function(l){if(l.ownerUid!==u)return;(l.historico||[]).forEach(function(h){if(h.etapa==='aprovacao'&&diaLocal(h.em)===dia&&(!best||h.em>best.em))best={em:h.em,nome:l.nome||'',hora:hbr(h.em),analista:(h.d&&h.d.analista)||''};});});return best;},
@@ -11234,7 +11236,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var d=dia(),ms=(typeof _parcMembros!=='undefined'?_parcMembros:[]);
     var cols=[['campanha','📣','Camp.'],['dados','📄','Fichas'],['aprovacoes','📤','Aprov.'],['contratos','✍️','Contr.'],['vendas','🏆','Vendas']];
     var pil=ms.filter(function(m){return cliApi.ehPiloto(m.uid);}).length;
-    var bar='<div style="margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1.5px solid '+(pil?'#16a34a':'#d97706')+';background:'+(pil?'rgba(22,163,74,.08)':'rgba(217,119,6,.10)')+';font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><div style="flex:1;min-width:220px;">'+(pil?'<b>🧪 Piloto de clientes ligado</b> para '+pil+' pessoa(s). Elas só lançam números registrando o cliente.':'<b>🧪 O piloto de clientes está DESLIGADO.</b> Por isso ainda dá para digitar números soltos. Marque quem vai testar para travar a digitação.')+'</div>'+(cliApi.ehPiloto(meu())?'':'<button onclick="cliPilotoUid(\''+meu()+'\',true);setTimeout(function(){window.parcPilotoAtualizar&&parcPilotoAtualizar();},900);" style="background:#16a34a;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer;">Ativar para mim</button>')+'<button onclick="aba(\'clientes\',null)" style="background:transparent;border:1.5px solid var(--cb);color:var(--t);border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;">Escolher quem testa</button></div>';
+    var bar='<div style="margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1.5px solid '+(pil?'#16a34a':'#d97706')+';background:'+(pil?'rgba(22,163,74,.08)':'rgba(217,119,6,.10)')+';font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><div style="flex:1;min-width:220px;">'+(pil?'<b>🧪 Piloto de clientes ligado</b> para '+pil+' pessoa(s): '+ms.filter(function(m){return cliApi.ehPiloto(m.uid);}).map(function(m){return esc(m.nome.split(' ')[0]);}).join(', ')+'. Elas só lançam números registrando o cliente.':'<b>🧪 O piloto de clientes está DESLIGADO.</b> Por isso ainda dá para digitar números soltos. Marque quem vai testar para travar a digitação.')+'</div>'+(cliApi.ehPiloto(meu())?'':'<button onclick="cliPilotoUid(\''+meu()+'\',true);setTimeout(function(){window.parcPilotoAtualizar&&parcPilotoAtualizar();},900);" style="background:#16a34a;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer;">Ativar para mim</button>')+'<button onclick="aba(\'clientes\',null)" style="background:transparent;border:1.5px solid var(--cb);color:var(--t);border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;">Escolher quem testa</button></div>';
     var h=bar+'<div class="fc" style="margin-bottom:14px;"><div class="sh"><span class="emo">👥 </span>O dia do time <span style="font-weight:400;font-size:12px;color:var(--tm);margin-left:6px;">'+d.split('-').reverse().join('/')+' · clique em um número para ver os clientes</span></div><div style="padding:6px 8px 12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Vendedor</th>'+cols.map(function(c){return '<th style="padding:8px 4px;font-size:11px;color:var(--tm);">'+c[1]+' '+c[2]+'</th>';}).join('')+'<th style="text-align:left;padding:8px;font-size:11px;color:var(--tm);">Última aprovação</th></tr></thead><tbody>';
     ms.forEach(function(m){
       var piloto=cliApi.ehPiloto(m.uid),c=cliApi.contarDia(m.uid,d),dd=(typeof _parcDados!=='undefined'&&_parcDados[m.uid])||{};
@@ -11264,13 +11266,22 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     }
     if(typeof meuDiaAtualizar==='function')meuDiaAtualizar();
   }
-  function aplicar(){try{badges();missao();equipe();travaMeuDia();}catch(e){}}
+  window.parcPilotoAtualizar=function(){if(typeof _parcRenderTabela==='function')try{_parcRenderTabela();}catch(e){}aplicar();if(typeof meuDiaRender==='function')try{meuDiaRender();}catch(e){}};
+  function erroBox(){
+    var ref=document.getElementById('meu-dia');if(!ref||!ref.parentNode)return;
+    var b=document.getElementById('parc-erro'),er=cliApi.erro();
+    if(!er){if(b)b.remove();return;}
+    if(!b){b=document.createElement('div');b.id='parc-erro';ref.parentNode.insertBefore(b,ref);}
+    b.style.cssText='margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1.5px solid #dc2626;background:rgba(220,38,38,.08);font-size:13px;';
+    b.innerHTML='<b>⚠️ Os clientes não carregaram.</b> Por isso o piloto não apareceu. Avise o Vitor e mande este texto: <code style="word-break:break-all;">'+esc(er)+'</code>';
+  }
+  function aplicar(){try{badges();missao();equipe();travaMeuDia();erroBox();}catch(e){}}
   var origMD=window.meuDiaRender;
   if(origMD)window.meuDiaRender=function(){origMD.apply(this,arguments);if(window.cliApi&&cliApi.pronto())try{travaMeuDia();}catch(e){}};
   window._parcRenderTabela=function(){
     orig.apply(this,arguments);
     if(!window.cliApi)return;
-    if(cliApi.pronto())aplicar();else cliApi.garantir(aplicar);
+    if(cliApi.pronto())aplicar();else cliApi.garantir(function(){aplicar();erroBox();});
   };
   window.parcSalvar=function(){
     origSalvar.apply(this,arguments);
@@ -11281,6 +11292,27 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var b=e.target.parentNode&&e.target.parentNode.querySelector('.cli-bdg');if(!b||e.target.readOnly)return;
     var t=b.textContent.match(/👥\s*(\d+)/);if(t){var v=parseInt(e.target.value)||0,n=parseInt(t[1]);b.textContent='👥 '+n+(v?'/'+v:'');b.style.color=n>=v&&v>0?'#16a34a':(n>0?'#d97706':'var(--tm)');}
   });
+})();
+</script>
+<script>
+/* aviso de nova versão: o app não se atualiza sozinho, então confere a cada 3 min e ao voltar para a aba */
+(function(){
+  var m=document.querySelector('meta[name="rs-build"]');var local=m?m.content:'';if(!local)return;
+  function barra(rem){
+    if(document.getElementById('rs-novaver'))return;
+    var d=document.createElement('div');d.id='rs-novaver';
+    d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#0f766e;color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;font-size:13.5px;font-weight:700;max-width:92vw;';
+    d.innerHTML='<span>🔄 Tem versão nova do Red Sea.</span><button style="background:#fff;color:#0f766e;border:0;border-radius:9px;padding:8px 14px;font-weight:900;cursor:pointer;font-family:inherit;">Atualizar agora</button>';
+    d.querySelector('button').onclick=function(){location.href=location.pathname+'?v='+encodeURIComponent(rem);};
+    document.body.appendChild(d);
+  }
+  function conferir(){
+    try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var x=t.match(/name="rs-build" content="([^"]+)"/);if(x&&x[1]!==local)barra(x[1]);
+    }).catch(function(){});}catch(e){}
+  }
+  setTimeout(conferir,4000);setInterval(conferir,180000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)conferir();});
 })();
 </script>
 </body>

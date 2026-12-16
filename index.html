@@ -9587,8 +9587,9 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     h+='</div>';
     // Vídeos
     var gar=A.gargalo&&soma?A.gargalo:(M.n?M.fraco:null);
-    h+='<div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--cb);">';
-    h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--v);text-transform:uppercase;margin-bottom:6px;">📺 Recomendado para você'+(gar?' · '+ROT[gar].toLowerCase():'')+'</div>';
+    h+='<style>.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}.rv-card{display:block;border-radius:14px;border:1px solid var(--cb);background:var(--c);overflow:hidden;text-decoration:none;color:var(--t);cursor:pointer;transition:transform .15s,box-shadow .15s;}.rv-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.16);}.rv-card:hover .rv-play{transform:scale(1.12);}.rv-play{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s;backdrop-filter:blur(2px);}.rv-t{font-size:13px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}</style>';
+    h+='<div style="margin-top:14px;padding:16px;border-radius:18px;border:1px solid var(--cb);background:linear-gradient(180deg,rgba(22,163,74,.06),transparent 120px);">';
+    h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><div style="font-size:16px;font-weight:900;">📺 Para evoluir hoje</div>'+(gar?'<span style="font-size:11px;font-weight:800;background:#16a34a;color:#fff;border-radius:99px;padding:4px 10px;">foco: '+esc(String(ROT[gar]).toLowerCase())+'</span>':'')+'<div style="flex:1;"></div><div style="font-size:11.5px;color:var(--tm);">Escolhidos pelo seu ponto mais fraco</div></div>';
     var vids=(_md.videos||[]),rec=vids.filter(function(v){return gar&&v.tag===gar;}).concat(vids.filter(function(v){return v.tag==='geral';})).map(function(v){return {t:v.titulo,url:v.url,o:'Vídeo do time'};});
     // aulas do Estudos Red Sea ligadas a cada indicador
     var EST={campanha:[['mentalidade',0],['mentalidade',1],['mentalidade',2],['qualificacao',0],['fundamentos',0]],
@@ -9602,15 +9603,17 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     var dia=Math.floor(Date.now()/864e5),lb=BIB.filter(function(v){return gar&&v.ind.indexOf(gar)>-1;});
     var off=lb.length?dia%lb.length:0;lb=lb.slice(off).concat(lb.slice(0,off)).slice(0,6).map(function(v){return {t:v.t,url:v.url,o:'Biblioteca · '+CATS[v.cat]};});
     rec=rec.concat(lb,ex);
+    function ytThumb(u){var m=String(u||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);return m?'https://img.youtube.com/vi/'+m[1]+'/mqdefault.jpg':'';}
     function itemV(v){
-      var base='display:block;padding:9px 10px;margin:4px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:13px;cursor:pointer;';
-      var sub='<div style="font-size:10.5px;color:var(--tm);margin-top:2px;">'+esc(v.o)+'</div>';
-      if(v.url)return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="'+base+'">▶️ '+esc(v.t)+sub+'</a>';
-      return '<div onclick="aba(\'estudos\',document.querySelector(\'.sb-nav-item[onclick*=&quot;estudos&quot;]\'));estAbrirAula(\''+v.mid+'\','+v.idx+')" style="'+base+'">'+(v.v?'▶️':'📖')+' '+esc(v.t)+sub+'</div>';
+      var th=ytThumb(v.url),play=v.url||v.v;
+      var media='<div style="position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#0f766e,#16a34a);display:flex;align-items:center;justify-content:center;overflow:hidden;">'+(th?'<img src="'+th+'" loading="lazy" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"/>':'')+'<span class="rv-play">'+(play?'▶':'📖')+'</span></div>';
+      var body='<div style="padding:10px 12px 12px;"><div class="rv-t">'+esc(v.t)+'</div>'+(v.o?'<div style="margin-top:6px;font-size:10.5px;font-weight:700;color:var(--tm);">'+esc(v.o)+'</div>':'')+'</div>';
+      if(v.url)return '<a class="rv-card" href="'+esc(v.url)+'" target="_blank" rel="noopener">'+media+body+'</a>';
+      return '<div class="rv-card" onclick="aba(\'estudos\',document.querySelector(\'.sb-nav-item[onclick*=&quot;estudos&quot;]\'));estAbrirAula(\''+v.mid+'\','+v.idx+')">'+media+body+'</div>';
     }
     if(rec.length){
-      h+=rec.slice(0,3).map(itemV).join('');
-      if(rec.length>3)h+='<details style="margin-top:2px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--v);padding:6px 2px;">Ver mais '+(rec.length-3)+' aula'+(rec.length-3>1?'s':'')+'</summary>'+rec.slice(3).map(itemV).join('')+'</details>';
+      h+='<div class="rv-grid">'+rec.slice(0,3).map(itemV).join('')+'</div>';
+      if(rec.length>3)h+='<details style="margin-top:2px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:var(--v);padding:10px 2px 4px;">＋ Ver mais '+(rec.length-3)+' aula'+(rec.length-3>1?'s':'')+'</summary><div class="rv-grid" style="margin-top:8px;">'+rec.slice(3).map(itemV).join('')+'</div></details>';
     }
     else{h+='<div style="font-size:12px;color:var(--tm);">Lance o seu dia para receber as recomendações.</div>';}
     if(!vids.length)h+='<div style="font-size:11px;color:var(--tm);margin-top:4px;">Os vídeos internos do time aparecem aqui assim que o gestor cadastrar.</div>';
@@ -9618,7 +9621,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     Object.keys(CATS).forEach(function(k){
       var L=BIB.filter(function(v){return v.cat===k;});if(!L.length)return;
       h+='<div style="margin:10px 0 2px;font-size:11px;font-weight:800;color:var(--tm);text-transform:uppercase;letter-spacing:.5px;">'+esc(CATS[k])+'</div>';
-      h+=L.map(function(v){return '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;padding:7px 10px;margin:3px 0;border-radius:9px;border:1px solid var(--cb);text-decoration:none;color:var(--t);font-size:12.5px;">▶️ '+esc(v.t)+'</a>';}).join('');
+      h+='<div class="rv-grid">'+L.map(function(v){return itemV({t:v.t,url:v.url,o:''});}).join('')+'</div>';
     });
     h+='<div style="margin-top:8px;font-size:10.5px;color:var(--tm);">Vídeos de terceiros no YouTube, escolhidos pelo título e pela descrição. Assista antes de indicar a um cliente e confira se os números ainda valem.</div></details>';
     if(typeof _isGestorDoTime==='function'&&_isGestorDoTime(meuUID())){

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-19-1130">
+<meta name="rs-build" content="2026-12-19-1140">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -9896,8 +9896,10 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   function linkCliente(){
     var c=cfg(),a=admAtual(),P=new URLSearchParams();
     P.set('a',a.k);if(S.cliente.trim())P.set('c',S.cliente.trim());
-    P.set('n',consultor());if((c.insta||'').trim())P.set('i',c.insta.trim());if((c.site||'').trim())P.set('s',c.site.trim());if((c.whats||'').trim())P.set('w',c.whats.trim());
-    var o=ADMS[a.k];if(a.site&&a.site!==o.site)P.set('as',a.site);if(a.bacen&&a.bacen!==o.bacen)P.set('ab',a.bacen);if(a.end&&a.end!==o.end)P.set('ae',a.end);
+    function lim(u){u=String(u||'').trim();if(!u)return '';var m=u.match(/^(https?:\/\/[^?#]+)/i);if(m)u=m[1];return u.replace(/\/$/,'');}
+    function ig(u){u=lim(u);var m=u.match(/instagram\.com\/([^\/]+)/i);return m?m[1]:u.replace(/^@/,'');}
+    P.set('n',consultor());if((c.insta||'').trim())P.set('i',ig(c.insta));if((c.site||'').trim())P.set('s',lim(c.site));if((c.whats||'').trim())P.set('w',c.whats.trim());
+    var o=ADMS[a.k];if(a.site&&lim(a.site)!==lim(o.site))P.set('as',lim(a.site));if(a.bacen&&a.bacen!==o.bacen)P.set('ab',a.bacen);if(a.end&&a.end!==o.end)P.set('ae',a.end);
     var lg=LINK_BASE+'?'+P.toString();
     return window.rsShort?rsShort('apres',P.toString(),LINK_BASE,lg):lg;
   }
@@ -11677,16 +11679,16 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   window.__rsLinksOk=null;
   function sonda(){
     try{
-      if(!(window.db&&typeof _currentUID!=='undefined'&&_currentUID))return false;
+      if(!(typeof db!=='undefined'&&db&&typeof _currentUID!=='undefined'&&_currentUID))return false;
       var id='p'+_currentUID.slice(0,10).replace(/[^A-Za-z0-9]/g,'');
       var ref=db.collection('links').doc(id);
       ref.get().then(function(d){if(d.exists){window.__rsLinksOk=true;return;}
         return ref.set({d:'ok',t:'sonda',u:_currentUID,em:new Date().toISOString()}).then(function(){window.__rsLinksOk=true;});
-      }).catch(function(){window.__rsLinksOk=false;});
+      }).catch(function(){window.__rsLinksOk=false;setTimeout(sonda,60000);});
       return true;
     }catch(e){window.__rsLinksOk=false;return false;}
   }
-  var n=0,t=setInterval(function(){n++;if(window.__rsLinksOk!==null||n>60){clearInterval(t);return;}if(typeof _currentUID!=='undefined'&&_currentUID&&window.db){clearInterval(t);sonda();}},1000);
+  var n=0,t=setInterval(function(){n++;if(window.__rsLinksOk!==null||n>60){clearInterval(t);return;}if(typeof _currentUID!=='undefined'&&_currentUID&&typeof db!=='undefined'&&db){clearInterval(t);sonda();}},1000);
   // devolve o link curto (base?l=ID) ou, se não der, o link completo
   window.rsShort=function(tipo,payload,base,longo){
     try{

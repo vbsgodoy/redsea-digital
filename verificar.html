@@ -44,6 +44,13 @@ ul{margin:6px 0 0 18px;padding:0;font-size:13.5px}li{margin:4px 0}
 <p class="n">Esta página exibe as informações registradas no momento da emissão do documento. Para validar condições contratuais, consulte sempre a administradora.</p>
 </div>
 <script>
+/* link curto: ?l=ID -> busca os dados guardados e deixa a página ler como se fosse o link completo */
+(function(){var m=location.search.match(/[?&]l=([A-Za-z0-9]{5,12})/);if(!m)return;var curto=location.href;
+try{var x=new XMLHttpRequest();x.open('GET','https://firestore.googleapis.com/v1/projects/redsea-digital/databases/(default)/documents/links/'+m[1]+'?key=AIzaSyDMqLY73OIrCLRVM_bW-VhEjCFn1iViX3A',false);x.send();
+if(x.status===200){var d=JSON.parse(x.responseText).fields.d.stringValue;history.replaceState(null,'',location.pathname+'?'+d);
+window.addEventListener('load',function(){setTimeout(function(){try{history.replaceState(null,'',curto);}catch(e){}},400);});}}catch(e){}})();
+</script>
+<script>
 var Q=new URLSearchParams(location.search);
 function g(k){return (Q.get(k)||'').trim()}
 function row(l,v){var d=document.createElement('div');d.className='r';var s=document.createElement('span');s.textContent=l;var b=document.createElement('b');b.textContent=v;d.appendChild(s);d.appendChild(b);return d}

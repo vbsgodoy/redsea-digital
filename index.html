@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-16-1545">
+<meta name="rs-build" content="2026-12-19-1130">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -6643,7 +6643,8 @@ function _sinalLink(){
   try{p.set('a',_LN().adm);p.set('m',_LN().marca);}catch(e){}
   var u=new URL('sinal.html',location.href);
   u.search='?v=3';u.hash=p.toString();
-  return u.href;
+  var base=u.origin+u.pathname;
+  return window.rsShort?rsShort('sinal',p.toString(),base,u.href):u.href;
 }
 function gerarLinkSinal(){
   var link=_sinalLink();
@@ -7500,6 +7501,7 @@ function pixGerarLinkCliente(){
     try{encoded=btoa(unescape(encodeURIComponent(payload)));}
     catch(e){encoded=btoa(payload);}
     var link='https://vbsgodoy.github.io/dc-pix/#pix='+encoded;
+    if(window.rsShort)link=rsShort('pix','pix='+encoded,'https://vbsgodoy.github.io/dc-pix/',link);
     _pixLinkAtual=link;
     if(urlEl)urlEl.value=link;
     if(resultEl)resultEl.style.display='block';
@@ -9261,6 +9263,7 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
         if(m3&&!num)num=gv('cnpj_consultor_whats').replace(/\D/g,'').replace(/^(?!55)(.+)$/,'55$1');
         if(num){P.set('w',num);}
         texto=VER_BASE+'?'+P.toString();
+        if(window.rsShort)texto=rsShort('ver',P.toString(),VER_BASE,texto);
       }
     }catch(e){}
     orig(texto,cb);
@@ -9895,7 +9898,8 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
     P.set('a',a.k);if(S.cliente.trim())P.set('c',S.cliente.trim());
     P.set('n',consultor());if((c.insta||'').trim())P.set('i',c.insta.trim());if((c.site||'').trim())P.set('s',c.site.trim());if((c.whats||'').trim())P.set('w',c.whats.trim());
     var o=ADMS[a.k];if(a.site&&a.site!==o.site)P.set('as',a.site);if(a.bacen&&a.bacen!==o.bacen)P.set('ab',a.bacen);if(a.end&&a.end!==o.end)P.set('ae',a.end);
-    return LINK_BASE+'?'+P.toString();
+    var lg=LINK_BASE+'?'+P.toString();
+    return window.rsShort?rsShort('apres',P.toString(),LINK_BASE,lg):lg;
   }
   function msgCliente(){var a=admAtual(),n=(S.cliente||'').trim().split(' ')[0];return 'Olá'+(n?', '+n:'')+'! Preparei uma apresentação com as informações da '+a.curto+' (administradora do seu consórcio) e da Digital Consórcio, com CNPJ e a consulta no Banco Central, para você conferir com tranquilidade: '+linkCliente();}
   function envPainel(){
@@ -11661,6 +11665,41 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
   },500);
   // se a aba abrir sozinha em outra tela (ex.: atalhos internos), volta para a Parciais
   var oa=window.aba;window.aba=function(id,el){return oa.call(this,'parciais',null);};
+})();
+</script>
+<script>
+// ===== Links curtos para o cliente (apresentação, sinal, Pix, verificação) =====
+(function(){
+  var LIM=2900,KEY='rs_links_curtos';
+  function mapa(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
+  function guarda(m){try{var k=Object.keys(m);if(k.length>150){k.slice(0,k.length-150).forEach(function(x){delete m[x];});}localStorage.setItem(KEY,JSON.stringify(m));}catch(e){}}
+  function novoId(){var A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(7),o='';try{crypto.getRandomValues(b);}catch(e){for(var i=0;i<7;i++)b[i]=Math.floor(Math.random()*256);}for(var i=0;i<7;i++)o+=A[b[i]%A.length];return o;}
+  window.__rsLinksOk=null;
+  function sonda(){
+    try{
+      if(!(window.db&&typeof _currentUID!=='undefined'&&_currentUID))return false;
+      var id='p'+_currentUID.slice(0,10).replace(/[^A-Za-z0-9]/g,'');
+      var ref=db.collection('links').doc(id);
+      ref.get().then(function(d){if(d.exists){window.__rsLinksOk=true;return;}
+        return ref.set({d:'ok',t:'sonda',u:_currentUID,em:new Date().toISOString()}).then(function(){window.__rsLinksOk=true;});
+      }).catch(function(){window.__rsLinksOk=false;});
+      return true;
+    }catch(e){window.__rsLinksOk=false;return false;}
+  }
+  var n=0,t=setInterval(function(){n++;if(window.__rsLinksOk!==null||n>60){clearInterval(t);return;}if(typeof _currentUID!=='undefined'&&_currentUID&&window.db){clearInterval(t);sonda();}},1000);
+  // devolve o link curto (base?l=ID) ou, se não der, o link completo
+  window.rsShort=function(tipo,payload,base,longo){
+    try{
+      if(window.__rsLinksOk!==true||!payload||payload.length>LIM)return longo;
+      var m=mapa(),ch=base+'|'+payload,id=m[ch];
+      if(!id){id=novoId();m[ch]=id;guarda(m);}
+      // grava sempre (idempotente: se já existir, o servidor recusa e tudo bem)
+      db.collection('links').doc(id).set({d:payload,t:tipo,u:_currentUID,em:new Date().toISOString()}).catch(function(e){
+        if(e&&/permission|PERMISSION/.test(String(e.code||e.message))){var m2=mapa();/* já existe: ok */ }
+      });
+      return base+'?l='+id;
+    }catch(e){return longo;}
+  };
 })();
 </script>
 </body>

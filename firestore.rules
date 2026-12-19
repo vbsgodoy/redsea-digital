@@ -13,6 +13,19 @@ service cloud.firestore {
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['agendaRecebida']);
     }
+    // Links curtos para clientes (apresentação, sinal, Pix, verificação):
+    // qualquer pessoa abre UM link se souber o código; ninguém consegue listar.
+    match /links/{linkId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['d','t','u','em'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 3000
+        && request.resource.data.u == request.auth.uid;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.u == request.auth.uid;
+    }
     match /perfis_publicos/{userId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == userId;

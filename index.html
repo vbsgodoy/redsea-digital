@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta name="rs-build" content="2026-12-19-1140">
+<meta name="rs-build" content="2026-12-21-0905">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Red Sea Digital - Plano Inteligente</title>
@@ -11702,6 +11702,18 @@ function resLimpar(){['rs_nome','rs_cpf','rs_modelo','rs_ano','rs_lance','rs_dat
       return base+'?l='+id;
     }catch(e){return longo;}
   };
+})();
+</script>
+<script>
+// clicar na logo do Red Sea leva para o Hall
+(function(){
+  var l=document.querySelector('.sb-logo');if(!l)return;
+  l.style.cursor='pointer';l.setAttribute('title','Voltar ao Hall');l.setAttribute('role','link');
+  l.addEventListener('click',function(){
+    var h=[].filter.call(document.querySelectorAll('.sb-nav-item'),function(e){return /aba\('hall'/.test(e.getAttribute('onclick')||'');})[0];
+    aba('hall',h||null);
+    try{window.scrollTo(0,0);}catch(e){}
+  });
 })();
 </script>
 </body>
